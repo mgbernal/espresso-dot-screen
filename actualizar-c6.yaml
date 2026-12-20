@@ -1,0 +1,63 @@
+# Firmware de un solo uso: actualiza el ESP32-C6 de la placa a ESP-Hosted 2.12.13.
+# Luego hay que volver a instalar timemore-poc. La imagen es la oficial de ESPHome:
+# https://esphome.github.io/esp-hosted-firmware/v2.12.13/network_adapter_esp32c6.bin
+esphome:
+  name: timemore-c6
+  on_boot:
+    priority: -100
+    then:
+      - delay: 20s
+      - lambda: |-
+          if (id(intentado)) { ESP_LOGI("c6", "FIN: ya se intento antes, no se repite"); return; }
+          if (id(c6).state != update::UPDATE_STATE_AVAILABLE) { ESP_LOGI("c6", "FIN: ya esta al dia"); return; }
+          id(intentado) = true;
+          global_preferences->sync();
+          ESP_LOGI("c6", "Actualizando el C6...");
+          id(c6).perform(true);
+
+globals:
+  - id: intentado
+    type: bool
+    restore_value: true
+    initial_value: "false"
+
+esp32:
+  variant: esp32p4
+  flash_size: 32MB
+  cpu_frequency: 360MHz
+  engineering_sample: true
+  watchdog_timeout: 60s
+  framework:
+    type: esp-idf
+    advanced:
+      enable_idf_experimental_features: true
+
+psram:
+  mode: hex
+  speed: 200MHz
+
+esp32_hosted:
+  variant: ESP32C6
+  active_high: true
+  reset_pin: GPIO54
+  cmd_pin: GPIO19
+  clk_pin: GPIO18
+  d0_pin: GPIO14
+  d1_pin: GPIO15
+  d2_pin: GPIO16
+  d3_pin: GPIO17
+
+logger:
+  hardware_uart: UART0
+
+wifi:
+  reboot_timeout: 0s
+  ap:
+    ssid: timemore-c6
+
+update:
+  - platform: esp32_hosted
+    id: c6
+    type: embedded
+    path: c6-2.12.13.bin
+    sha256: 09e4ed4ff648444ad045c1d934825af407648f58898586ce9f4275e53fdb23f6

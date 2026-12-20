@@ -1,0 +1,95 @@
+# Audio: codec ES8311 + amplificador NS4150B de la Waveshare ESP32-P4-WIFI6-Touch-LCD-4B.
+# Pines (tabla de la wiki de Waveshare, comprobada el 2026-12-11):
+#   https://www.waveshare.com/wiki/ESP32-P4-WIFI6-Touch-LCD-4B
+#   I2S: MCLK GPIO13, SCLK(BCLK) GPIO12, LRCK GPIO10, DSDIN(altavoz, salida del P4) GPIO9, micro (salida del ES7210) GPIO11
+#   I2C del codec: el mismo bus que el GT911 (SDA GPIO7, SCL GPIO8); dirección 0x18 (la wiki dice "18" en i2cdetect)
+#   PA_CTRL (activo alto, habilita el NS4150B): GPIO53
+# Contraste con el esquema (WSH-31570 / ESP32-P4-WIFI6-Touch-LCD-X-Schematic.pdf en files.waveshare.com) pendiente.
+#
+# Altavoz y micrófono a la vez: components/duplex_i2s abre un solo bus I2S con los dos sentidos y no lo para nunca
+# (el i2s_audio de ESPHome no deja usarlos a la vez, y parar el bus hace «pop»).
+audio_dac:
+  - platform: es8311
+    id: codec
+    address: 0x18
+    sample_rate: 16000
+    bits_per_sample: 16bit
+    use_mclk: true
+
+# Los micrófonos no van al ES8311 sino a un ES7210 (0x40, en el mismo I2C), que saca su sonido por GPIO11. Sin encenderlo
+# solo llegan ceros. MIC1 sale por el lado izquierdo, el que lee duplex_i2s.
+audio_adc:
+  - platform: es7210
+    id: adc_micros
+    address: 0x40
+    sample_rate: 16000
+    bits_per_sample: 16bit
+    # La cafetera y el molinillo están al lado: si el sensor «Oído recorte» no es 0 al moler, bajar; si todo se queda
+    # por debajo de -60 dBFS, subir.
+    mic_gain: 24dB
+
+duplex_i2s:
+  id: bus_audio
+  mclk_pin: GPIO13
+  bclk_pin: GPIO12
+  lrclk_pin: GPIO10
+  dout_pin: GPIO9
+  din_pin: GPIO11
+  sample_rate: 16000
+  # Buffer para la nota más larga (STOP, 1,5 s + silencios): se escribe entera de una vez y no hay huecos entre trozos.
+  buffer_altavoz: 2s
+  # Fase 1 del micrófono: un resumen por segundo para aprender cómo suena cada cosa. Desactivados de serie en Home
+  # Assistant: 11 sensores por segundo son casi un millón de registros al día. Se leen directamente de la placa (API).
+  oido:
+    nivel:
+      name: Oído nivel
+      disabled_by_default: true
+    tono:
+      name: Oído tono
+      disabled_by_default: true
+    recorte:
+      name: Oído recorte
+      disabled_by_default: true
+      entity_category: diagnostic
+    bandas:
+      b63:
+        name: Oído 63 Hz
+        disabled_by_default: true
+      b125:
+        name: Oído 125 Hz
+        disabled_by_default: true
+      b250:
+        name: Oído 250 Hz
+        disabled_by_default: true
+      b500:
+        name: Oído 500 Hz
+        disabled_by_default: true
+      b1k:
+        name: Oído 1 kHz
+        disabled_by_default: true
+      b2k:
+        name: Oído 2 kHz
+        disabled_by_default: true
+      b4k:
+        name: Oído 4 kHz
+        disabled_by_default: true
+      b8k:
+        name: Oído 8 kHz
+        disabled_by_default: true
+
+speaker:
+  - platform: duplex_i2s
+    id: altavoz
+    audio_dac: codec
+
+microphone:
+  - platform: duplex_i2s
+    id: micro
+
+# Amplificador encendido siempre (si se oyen soplidos en reposo, apagarlo al terminar de sonar)
+switch:
+  - platform: gpio
+    id: amplificador
+    pin: GPIO53
+    restore_mode: ALWAYS_ON
+    internal: true

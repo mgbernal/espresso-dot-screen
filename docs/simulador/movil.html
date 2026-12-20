@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Recetas de café</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101014">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap">
+<style>
+*{box-sizing:border-box}
+html{background:#101014;color:#fff;font:500 19px/1.25 'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
+body{margin:0}
+body.hoja{overflow:hidden}
+main{max-width:480px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 20px calc(32px + env(safe-area-inset-bottom));overflow-wrap:anywhere}
+h1,h2{margin:0;font-weight:600;line-height:1.05}
+h1{font-size:38px;margin-bottom:14px}
+button,input,a.b{font:inherit;color:inherit}
+button,a.b{border:0;border-radius:12px;background:#2a2a31;height:48px;padding:0 18px;font-size:20px;font-weight:600;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:disabled{opacity:.35;cursor:default}
+a.b{display:flex;align-items:center;justify-content:center;text-decoration:none}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #7cc7ff;outline-offset:2px}
+input{display:block;width:100%;height:52px;margin-top:10px;padding:0 14px;border:1px solid #55555e;border-radius:12px;background:#101014;font-size:20px}
+.azul{background:#7cc7ff;color:#101014}.verde{background:#c8e06a;color:#101014}.ambar{background:#ffb23e;color:#101014}
+.todo{display:block;width:100%;height:52px;margin-top:14px;font-size:22px}
+a.b.todo{display:flex;font-size:20px}
+.gris{color:#a9a9b3}.claro{color:#d5d5dc}.tverde{color:#c8e06a}.tambar{color:#ffb23e}.tazul{color:#7cc7ff}.rojo{color:#ff7a66}
+.f{font-weight:600}
+.fila{display:flex;align-items:center;gap:12px}
+.fila>:first-child{flex:1;min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{padding:0 15px}
+.tres,.dos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.dos{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tres button,.dos button{padding:0 4px;height:50px}
+.tarjeta{margin-bottom:10px;border-radius:16px;background:#1c1c22}
+.tarjeta.uso{background:#7cc7ff;color:#101014}
+.plano{display:block;width:100%;height:auto;border-radius:0;background:none;text-align:left;font-size:19px;font-weight:500}
+.tarjeta .plano{padding:14px 16px 10px;border-radius:16px}
+.tarjeta .fila{padding:0 16px 14px;min-height:62px}
+.plano>span{display:block}
+.bloque{margin-top:14px;padding-top:14px;border-top:1px solid #2a2a31}
+.mejor{margin-top:18px;padding:16px;border-radius:16px;background:#c8e06a;color:#101014}
+.mejor .g{white-space:nowrap;font-size:clamp(30px,9.8vw,38px);line-height:1.1;font-weight:700}
+.mejor button{background:#101014;color:#fff}
+.tiro{border-top:1px solid #2a2a31}
+.tiro .plano{padding:12px 0}
+.tiro .l{display:flex;align-items:baseline;gap:6px}
+.tiro .l>:first-child{flex:1}
+.paso{display:flex;align-items:center;margin-top:10px}
+.paso>:first-child{flex:1}
+.paso button{width:48px;padding:0;font-size:26px}
+.paso b{min-width:88px;text-align:center;font-size:24px;font-weight:600}
+.escala{display:flex;align-items:center;gap:6px;margin-top:14px;font-size:21px}
+.escala>:first-child{flex:1}
+.escala button{width:44px;padding:0}
+.fondo{position:fixed;inset:0;width:100%;height:100%;border-radius:0;background:rgba(0,0,0,.6)}
+.panel{position:fixed;left:0;right:0;bottom:0;max-width:480px;max-height:92%;margin:0 auto;overflow-y:auto;overscroll-behavior:contain;padding:20px 20px calc(28px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:#1c1c22}
+.panel h2{font-size:30px;overflow-wrap:anywhere}
+.cambio{display:flex;align-items:baseline;padding:11px 0;border-top:1px solid #34343d}
+.cambio>:first-child{flex:1}
+.cambio b{min-width:92px;text-align:right;font-size:25px;font-weight:600}
+#aviso{position:fixed;z-index:9;left:20px;right:20px;top:calc(16px + env(safe-area-inset-top));max-width:440px;margin:0 auto;padding:14px 16px;border-radius:12px;background:#fff;color:#101014;font-size:20px;font-weight:600;text-align:center}
+#aviso:empty{display:none}
+html{scrollbar-width:none}::-webkit-scrollbar{display:none}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="aviso" role="status"></div>
+<noscript>Esta página necesita JavaScript.</noscript>
+<script src="api-simulada.js"></script>
+<script>
+'use strict';
+const SABORES = ['Floral', 'Cítrico', 'Fruta roja', 'Fruta madura', 'Miel', 'Caramelo', 'Chocolate', 'Frutos secos', 'Especias', 'Tostado'];
+const TUESTES = ['Claro', 'Medio', 'Oscuro'], PARTIDA = [[2.2, 20, 94], [2, 18, 93], [1.8, 16, 91]];  // ratio, segundos, °C
+const PUNTO = [[10, 35], [7, 28], [5, 21]], PUNTO_MAX = 120;  // su mejor momento según el tueste, en días (core/aprende.cpp)
+const GUSTOS = ['', 'Ácido', 'Rico', 'Amargo'], G_COLOR = ['', 'ambar', 'verde', 'ambar'];
+const ESCALAS = [['acidez', 'Acidez'], ['dulzor', 'Dulzor'], ['cuerpo', 'Cuerpo']];
+const MAX_NOTA = 80, MAX_NOMBRE = 31;  // bytes
+
+let D = null;       // lo que manda /cafe/datos
+let T = null;       // { cafe, lista, mas }: tiros del café abierto
+let sinPlaca = false;
+let copia = null;   // lo último leído de la placa, sin los cambios que aún no ha confirmado
+let relojLee;
+const S = { hoja: '', abierto: 0, borra: '', filtro: -1 };
+
+// ---------- Pintar: describe la pantalla con h() y retoca solo lo que cambia, así no se pierde lo que se escribe.
+// Los textos entran siempre como nodos de texto, nunca como HTML.
+const h = (tag, p, ...hijos) => ({ tag, p: p || {}, hijos: hijos.flat(9).filter((x) => x !== null && x !== undefined && x !== false && x !== '') });
+function retoca(padre, nuevos) {
+  nuevos.forEach((n, i) => {
+    let v = padre.childNodes[i];
+    if (typeof n !== 'object') {
+      if (v && v.nodeType === 3) { if (v.data !== String(n)) v.data = n; } else { const t = document.createTextNode(n); v ? v.replaceWith(t) : padre.append(t); }
+      return;
+    }
+    if (!v || v._t !== n.tag || v._k !== n.p.key) {
+      const e = document.createElement(n.tag);
+      e._t = n.tag; e._k = n.p.key; e._p = {};
+      v ? v.replaceWith(e) : padre.append(e);
+      v = e;
+    }
+    for (const k in { ...v._p, ...n.p }) {
+      const x = n.p[k];
+      if (k === 'key') continue;
+      if (k === 'value') { if (document.activeElement !== v && v.value !== x) v.value = x; }
+      else if (k.startsWith('on')) v[k] = x || null;
+      else if (v._p[k] !== x) x === undefined || x === false || x === null ? v.removeAttribute(k) : v.setAttribute(k, x === true ? '' : x);
+    }
+    v._p = n.p;
+    retoca(v, n.hijos);
+  });
+  while (padre.childNodes.length > nuevos.length) padre.lastChild.remove();
+}
+const $ = (id) => document.getElementById(id);
+let relojAviso;
+function avisa(txt) {
+  clearTimeout(relojAviso);
+  $('aviso').textContent = txt;
+  relojAviso = setTimeout(() => { $('aviso').textContent = ''; }, 2600);
+}
+
+// ---------- Hablar con la placa
+async function pide(url, campos) {
+  const corta = new AbortController(), reloj = setTimeout(() => corta.abort(), 8000);
+  try {
+    const r = await fetch(url, campos ? {
+      method: 'POST', keepalive: true, signal: corta.signal,
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Espresso': '1' },
+      body: Object.entries(campos).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&')
+    } : { cache: 'no-store', signal: corta.signal });
+    const j = await r.json();
+    if (!r.ok) throw Object.assign(new Error(j.error || 'Error ' + r.status), { placa: true });
+    return j;
+  } catch (e) {
+    throw e.placa ? e : new Error(campos ? 'No se ha guardado: la placa no responde' : 'La placa no responde');
+  } finally { clearTimeout(reloj); }
+}
+
+// Los cambios se ven al momento y salen en orden, de uno en uno. Cuando no queda ninguno se vuelve a leer la placa,
+// también si algo falla: en pantalla nunca se queda un cambio que no se ha guardado.
+const espera = new Map();  // clave -> { campos(), reloj }
+let cola = Promise.resolve(), enCola = 0, vuelta = 0;
+function manda(campos) {
+  enCola++;
+  const r = cola.then(() => pide('/cafe/orden', campos));
+  cola = r.catch((e) => avisa(e.message)).then(() => { enCola--; if (!enCola && !espera.size) return lee(); });
+  return r;
+}
+function luego(clave, campos, ms) {
+  const a = espera.get(clave);
+  if (a) clearTimeout(a.reloj);
+  vuelta++;
+  espera.set(clave, { campos, reloj: setTimeout(() => suelta(clave), ms) });
+}
+function suelta(clave) {
+  for (const [k, a] of [...espera]) {
+    if (clave && k !== clave) continue;
+    clearTimeout(a.reloj);
+    espera.delete(k);
+    const c = a.campos();
+    if (c) manda(c).catch(() => {}); else if (!enCola && !espera.size) lee();
+  }
+}
+async function lee() {
+  clearTimeout(relojLee);
+  const yo = ++vuelta, ver = cafeAbierto();
+  try {
+    const d = await pide('/cafe/datos');
+    let t = null;
+    if (ver && d.cafes.some((c) => c.id === ver)) {
+      t = { cafe: ver, lista: [], mas: true };
+      const hasta = T && T.cafe === ver ? T.lista.length : 1;
+      while (t.mas && t.lista.length < hasta || !t.lista.length && t.mas) {
+        const antes = t.lista.length ? t.lista[t.lista.length - 1].num : 0;
+        const p = await pide('/cafe/tiros?cafe=' + ver + '&antes=' + antes);
+        t.lista.push(...p.tiros);
+        t.mas = p.mas;
+      }
+    }
+    if (yo !== vuelta || enCola || espera.size) return;  // mientras tanto ha cambiado algo: ya se volverá a leer
+    D = d; T = t; sinPlaca = false;
+    copia = JSON.stringify([D, T]);
+    if (ver && !t) { S.hoja = ''; location.hash = ''; }  // ese café ya no está
+  } catch (e) {
+    if (yo !== vuelta || enCola || espera.size) return;
+    sinPlaca = true;
+    if (copia) [D, T] = JSON.parse(copia);  // fuera lo que no se ha guardado
+    relojLee = setTimeout(() => { if (!document.hidden) lee(); }, 3000);
+  }
+  pinta();
+}
+async function verMas() {
+  const t = T;
+  try {
+    const p = await pide('/cafe/tiros?cafe=' + t.cafe + '&antes=' + t.lista[t.lista.length - 1].num);
+    if (T !== t) return;
+    t.lista.push(...p.tiros); t.mas = p.mas;
+    const g = JSON.parse(copia);
+    if (g[1] && g[1].cafe === t.cafe) { g[1].lista.push(...p.tiros); g[1].mas = p.mas; copia = JSON.stringify(g); }
+    pinta();
+  } catch (e) { avisa(e.message); }
+}
+
+// ---------- Cuentas y textos
+const cafeAbierto = () => Number(location.hash.slice(1)) || 0;
+const f1 = (x) => x.toFixed(1).replace('.', ','), fr = (x) => '1:' + f1(x).replace(',0', '');
+const lim = (x, a, b) => Math.round(Math.max(a, Math.min(b, x)) * 100) / 100;
+const fd = (x) => Math.round(x * 100) % 10 ? x.toFixed(2).replace('.', ',') : f1(x);  // el dial va de cuarto en cuarto
+const DIAL_MAX = 199.75, laVuelta = (x) => Math.floor(x / 20), eureka = (x) => laVuelta(x) + ' · ' + fd(x % 20);  // vuelta x 20 + número
+const obj = (d) => d + '–' + (d + 5) + ' s';
+const dias = (c) => D.hoy === null || c.dia === null ? null : Math.max(0, D.hoy - c.dia);
+const tostado = (c) => { const d = dias(c); return d === null ? 'sin fecha de tueste' : d === 0 ? 'tostado hoy' : 'tostado hace ' + d + (d === 1 ? ' día' : ' días'); };
+const nd = (n) => n + (n === 1 ? ' día' : ' días');
+// Su momento según la fecha de tueste: reposando, en su punto o pasándose
+function momento(c) {
+  const d = dias(c), [a, b] = c.punto;
+  if (d === null) return null;
+  return d < a ? { txt: 'reposando, en su punto en ' + nd(a - d), cls: 'tambar' } : d <= b ? { txt: 'en su punto', cls: 'tverde' } : { txt: 'pasándose', cls: 'rojo' };
+}
+const conMomento = (c, antes) => { const m = momento(c); return [antes, m && ' · ', m && h('span', { class: m.cls }, m.txt)]; };
+const perfil = (k) => ESCALAS.filter(([e]) => k[e]).map(([e, n]) => n + ' ' + k[e]).join(' · ');
+const sabores = (k) => SABORES.filter((_, i) => k.sabores >> i & 1).join(' · ');
+const bytes = (s) => new TextEncoder().encode(s).length;
+function corta(s, max) { const l = [...s]; while (bytes(l.join('')) > max) l.pop(); return l.join(''); }
+function cuando(t) {
+  if (!t.cuando) return 'Sin fecha';
+  const d = new Date(t.cuando * 1000), hoy = new Date(), ayer = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - 1);
+  const hora = d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'), dia = d.toDateString();
+  if (dia === hoy.toDateString()) return 'Hoy, ' + hora;
+  if (dia === ayer.toDateString()) return 'Ayer, ' + hora;
+  const mes = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][d.getMonth()];
+  return d.getDate() + ' ' + mes + (d.getFullYear() === hoy.getFullYear() ? '' : ' ' + d.getFullYear()) + ', ' + hora;
+}
+// Igual que la orden `receta` de la placa (core/ordenes.cpp)
+function recetaDe(t, c) {
+  const s = t.seg, dentro = s >= c.dmin && s <= c.dmin + 5;
+  return {
+    dosis: lim(t.dosis, 5, 30), ratio: t.molido ? lim(Math.round(t.taza / t.molido * 10) / 10, 1, 3) : c.ratio,
+    dmin: dentro ? c.dmin : lim(Math.floor(s + 0.5) - 2, 10, 35), temp: t.temp, dial: t.dial + (t.sv ? laVuelta(c.dial) * 20 : 0)
+  };
+}
+
+// ---------- Cambios
+// Solo se manda lo que se toca: lo demás puede haber cambiado en la placa con la página abierta
+const cambios = {};  // clave -> campos aún sin mandar
+function junta(clave, d, campos, ms) {
+  cambios[clave] = { ...cambios[clave], ...d };
+  luego(clave, () => { const j = cambios[clave]; delete cambios[clave]; return campos(j); }, ms);
+}
+function cambiaCafe(c, d, ms = 400) {
+  Object.assign(c, d);
+  S.borra = '';
+  junta('c' + c.id, d, (j) => c.nombre.trim() ? { que: 'cafe', cafe: c.id, ...j } : (avisa('Ponle un nombre'), null), ms);
+  pinta();
+}
+function cambiaCata(c, d, ms = 400) {
+  Object.assign(c.cata, d);
+  c.punto = c.cata.hasta ? [c.cata.desde, c.cata.hasta] : PUNTO[c.tueste];
+  junta('k' + c.id, d, (j) => ({ que: 'cata', cafe: c.id, ...j }), ms);
+  pinta();
+}
+function cambiaTiro(t, d, ms = 0) {
+  Object.assign(t, d);
+  S.borra = '';
+  junta('t' + t.num, 'fav' in d ? { fav: t.fav ? 1 : 0 } : d, (j) => ({ que: 'tiro', tiro: t.num, ...j }), ms);
+  pinta();
+}
+async function haz(campos, hecho, txt) {
+  suelta();
+  try {
+    const r = await manda(campos);
+    if (hecho) hecho(r);
+    if (txt) avisa(txt);
+    pinta();
+  } catch (e) { /* manda() ya avisa */ }
+}
+const usa = (c) => haz({ que: 'usar', cafe: c.id }, () => { D.en_uso = c.id; }, c.nombre + ' en uso');
+let creando = false;
+async function nuevo() {
+  if (creando) return;  // doble toque
+  creando = true;
+  const b = D.cafes.find((c) => c.id === D.en_uso) || D.cafes[0], [ratio, dmin, temp] = PARTIDA[1];
+  await haz({ que: 'cafe', cafe: 0, nombre: 'Café nuevo', tueste: 1, dia: D.hoy === null ? -1 : D.hoy - 7, dosis: b.dosis, ratio, dmin, temp, dial: b.dial },
+    (r) => { S.hoja = 'editar'; location.hash = r.id; });
+  creando = false;
+}
+function cierra() { suelta(); S.hoja = ''; S.borra = ''; pinta(); }
+
+// ---------- Piezas
+const boton = (txt, clase, onclick, p) => h('button', { type: 'button', class: clase, onclick, ...p }, txt);
+const chip = (txt, on, color, onclick, p) => boton(txt, on ? color : '', onclick, { 'aria-pressed': String(!!on), ...p });
+const paso = (txt, valor, menos, mas, vale = true) => h('div', { class: 'paso' }, h('span', { class: 'claro' }, txt),
+  boton('−', '', menos, { 'aria-label': txt + ', menos', disabled: !vale }), h('b', null, valor), boton('+', '', mas, { 'aria-label': txt + ', más', disabled: !vale }));
+// Las dos partes del dial de la Eureka. sv: tiro de antes de apuntar la vuelta
+const molino = (x, pon, sv) => {
+  const va = (d) => () => pon(x + d < 0 || x + d > DIAL_MAX ? x : lim(x + d, 0, DIAL_MAX));
+  return [paso('Molino: vuelta', sv ? '?' : laVuelta(x), va(-20), va(20)), paso('Molino: número', fd(x % 20), va(-0.25), va(0.25))];
+};
+const texto = (key, value, max, p, pon) => h('input', {
+  key, type: 'text', value, autocomplete: 'off', enterkeyhint: 'done', ...p,
+  oninput: (e) => { const s = corta(e.target.value, max); if (s !== e.target.value) e.target.value = s; pon(s); },
+  onkeydown: (e) => { if (e.key === 'Enter') e.target.blur(); },
+  onblur: () => suelta()
+});
+const peligro = (clave, txt, seguro, onclick, p) => boton(S.borra === clave ? seguro : txt, S.borra === clave ? 'borrar' : 'rojo',
+  () => { if (S.borra === clave) onclick(); else { S.borra = clave; pinta(); } }, { style: S.borra === clave ? 'background:#ff7a66;color:#101014' : '', ...p });
+
+// ---------- Pantallas
+function lista() {
+  const usados = SABORES.map((_, i) => i).filter((i) => D.cafes.some((c) => c.cata.sabores >> i & 1));
+  const filtro = usados.includes(S.filtro) ? S.filtro : -1;
+  return [
+    h('h1', null, '¿Qué te apetece?'),
+    usados.length > 0 && h('div', { class: 'chips', role: 'group', 'aria-label': 'Filtrar por sabor', style: 'margin-bottom:16px' },
+      usados.map((i) => chip(SABORES[i], i === filtro, 'ambar', () => { S.filtro = i === filtro ? -1 : i; pinta(); }))),
+    D.cafes.filter((c) => filtro < 0 || c.cata.sabores >> filtro & 1).map((c) => {
+      const uso = c.id === D.en_uso;
+      return h('div', { key: 'c' + c.id, class: 'tarjeta' + (uso ? ' uso' : '') },
+        boton([
+          h('span', { class: 'f', style: 'font-size:28px;line-height:1.1' }, c.nombre),
+          h('span', { class: 'f', style: 'margin-top:5px;font-size:22px' }, sabores(c.cata) || 'Sin notas de cata'),
+          h('span', { style: 'margin-top:2px' }, perfil(c.cata)),
+          h('span', { style: 'margin-top:8px' }, f1(c.dosis) + ' g · ' + fr(c.ratio) + ' · ' + obj(c.dmin))
+        ], 'plano', () => { location.hash = c.id; }),
+        h('div', { class: 'fila' }, h('span', null, conMomento(c, (c.n === 0 ? 'Sin tiros' : c.n === 1 ? '1 tiro' : c.n + ' tiros') + ' · ' + tostado(c))),
+          uso ? h('span', { class: 'f', style: 'font-size:21px' }, 'En uso') : boton('Usar', 'azul', () => usa(c), { 'aria-label': 'Usar ' + c.nombre })));
+    }),
+    boton('Café nuevo', 'verde todo', nuevo, { disabled: D.cafes.length >= D.max }),
+    h('div', { class: 'gris', style: 'margin-top:10px' }, D.cafes.length < D.max ? 'Caben ' + D.max + ' cafés; tienes ' + D.cafes.length + '.' : 'Ya tienes ' + D.max + ' cafés: elimina uno para añadir otro.'),
+    h('a', { class: 'b todo', style: 'margin-top:22px', href: '/cafe/tiros.csv', download: 'cafes.csv' }, 'Descargar todos los tiros')
+  ];
+}
+function cuaderno(c) {
+  const uso = c.id === D.en_uso, m = c.mejor, r = m && recetaDe(m, c);
+  const igual = r && Object.keys(r).every((k) => Math.abs(r[k] - c[k]) < 0.05), t = T && T.cafe === c.id ? T : null;
+  return [
+    boton('‹ Tus recetas', 'plano tazul f', () => { location.hash = ''; }, { style: 'width:auto;height:48px;margin:-6px 0 8px;padding:0;font-size:21px' }),
+    h('div', { class: 'fila' },
+      h('div', null, h('h1', { style: 'margin:0;font-size:34px' }, c.nombre), h('div', { class: uso ? 'tverde' : 'gris', style: 'margin-top:4px' }, conMomento(c, (uso ? 'En uso' : 'No está en uso') + ' · ' + tostado(c)))),
+      !uso && boton('Usar', 'azul', () => usa(c))),
+    h('div', { class: 'fila bloque' },
+      h('div', null, h('div', { class: 'f', style: 'font-size:22px' }, f1(c.dosis) + ' g · ' + fr(c.ratio) + ' · ' + obj(c.dmin)), h('div', { class: 'claro' }, c.temp + ' °C · molino ' + eureka(c.dial))),
+      boton('Editar', '', () => { S.hoja = 'editar'; pinta(); })),
+    h('div', { class: 'fila bloque' },
+      h('div', null, h('div', { class: 'f', style: 'font-size:22px' }, sabores(c.cata) || 'Sin notas de cata'),
+        h('div', { class: 'claro' }, perfil(c.cata) || (c.cata.sabores ? '' : 'Añádelas para elegirlo por su sabor')), h('div', { class: 'claro' }, c.cata.nota)),
+      boton('Cata', '', () => { S.hoja = 'cata'; pinta(); })),
+    // Lo que la placa aprende de tus tiros: la previsión de hoy o, si no, el consejo del último tiro
+    (c.hoy || c.consejo) && h('div', { class: 'bloque' },
+      h('div', { class: 'gris' }, c.hoy ? 'Para el primer café de hoy' : 'Para el próximo tiro'),
+      h('div', { class: 'f tazul', style: 'font-size:22px;margin-top:2px' }, (c.hoy || c.consejo).txt),
+      h('div', { class: 'claro' }, (c.hoy || c.consejo).porque)),
+    m && h('div', { class: 'mejor' },
+      h('div', { class: 'f', style: 'display:flex;justify-content:space-between;gap:12px' }, h('span', null, 'Tu mejor tiro'), h('span', null, cuando(m))),
+      h('div', { class: 'g', style: 'display:flex;justify-content:space-between;gap:12px;margin-top:4px' }, h('span', null, f1(m.molido) + ' → ' + f1(m.taza) + ' g'), h('span', null, Math.round(m.seg) + ' s')),
+      igual ? h('div', { class: 'f', style: 'margin-top:8px;font-size:20px' }, 'Ya es tu receta') : boton('Usar como receta', 'todo', () => { suelta(); S.hoja = 'receta'; pinta(); })),
+    h('h2', { style: 'margin:24px 0 8px;font-size:22px' }, 'Tiros'),
+    !t ? h('div', { class: 'gris' }, 'Cargando…') : t.lista.length ? t.lista.map((x) => tiro(x, c)) : h('div', { class: 'claro' }, 'Aún no hay ninguno. El próximo café se apunta solo.'),
+    t && t.mas && boton('Ver más', 'todo', verMas)
+  ];
+}
+function tiro(t, c) {
+  const abierto = S.abierto === t.num, ultimo = t.num === c.ultimo, s = Math.round(t.seg), dentro = t.seg >= t.dmin && t.seg <= t.dmin + 5;
+  const ajusta = (k, v) => { cambiaTiro(t, { [k]: v }, 400); if (ultimo) { c[k] = v; pinta(); } };
+  return h('div', { key: 't' + t.num, class: 'tiro' },
+    boton([
+      h('span', { class: 'l' }, h('span', { class: 'f' + (t.raro ? ' gris' : ''), style: 'font-size:24px' }, f1(t.molido) + ' → ' + f1(t.taza) + ' g'),
+        h('span', { class: 'f' + (t.raro ? ' gris' : dentro ? '' : ' rojo'), style: 'width:56px;font-size:24px' }, s + ' s'),
+        h('span', { class: t.sabor === 2 ? 'tverde' : t.sabor ? 'tambar' : 'tazul', style: 'width:74px;text-align:right' }, GUSTOS[t.sabor] || '¿Sabor?')),
+      h('span', { class: 'l gris' }, h('span', null, cuando(t) + (t.prueba ? ' · prueba' : '') + (t.raro ? ' · raro' : '')), t.fav && h('span', { class: 'tverde' }, 'Favorito')),
+      !abierto && t.nota && h('span', { class: 'claro' }, t.nota)
+    ], 'plano', () => { suelta(); S.abierto = abierto ? 0 : t.num; S.borra = ''; pinta(); }, { 'aria-expanded': String(abierto) }),
+    abierto && h('div', { style: 'padding-bottom:18px' },
+      h('div', { class: 'tres', style: 'margin-top:2px' }, [1, 2, 3].map((i) => chip(GUSTOS[i], t.sabor === i, G_COLOR[i], () => cambiaTiro(t, { sabor: t.sabor === i ? 0 : i })))),
+      texto('n' + t.num, t.nota, MAX_NOTA, { placeholder: 'Añade una nota', 'aria-label': 'Nota' }, (v) => cambiaTiro(t, { nota: v }, 800)),
+      molino(t.dial, (v) => { t.sv = false; ajusta('dial', v); }, t.sv),
+      paso('Temperatura', t.temp + ' °C', () => ajusta('temp', lim(t.temp - 1, 86, 96)), () => ajusta('temp', lim(t.temp + 1, 86, 96))),
+      ultimo && h('div', { class: 'gris', style: 'margin-top:8px' }, 'Es el último tiro: el molino y la temperatura cambian también la receta.'),
+      h('div', { class: 'dos', style: 'margin-top:14px' },
+        boton(t.fav ? 'Es favorito' : 'Hacer favorito', t.fav ? 'tverde' : '', () => cambiaTiro(t, { fav: !t.fav }), { 'aria-pressed': String(t.fav) }),
+        peligro('t' + t.num, 'Borrar tiro', 'Sí, borrar', () => haz({ que: 'borrar_tiro', tiro: t.num }, () => { S.abierto = 0; S.borra = ''; }, 'Tiro borrado')))));
+}
+// Su mejor momento: de partida el de su tueste; al tocarlo pasa a ser suyo
+function punto(c) {
+  const [a, b] = c.punto, pon = (x, y) => () => { if (x >= 0 && x < y && y <= PUNTO_MAX && (x !== a || y !== b)) cambiaCata(c, { desde: x, hasta: y }); };
+  return [
+    paso('En su punto desde', nd(a), pon(a - 1, b), pon(a + 1, b)),
+    paso('En su punto hasta', nd(b), pon(a, b - 1), pon(a, b + 1)),
+    c.cata.hasta ? boton('Volver al de su tueste (' + PUNTO[c.tueste].join('–') + ' días)', 'plano tazul', () => cambiaCata(c, { desde: 0, hasta: 0 }), { style: 'height:44px;font-size:19px' })
+      : h('div', { class: 'gris', style: 'margin-top:6px' }, 'El de un tueste ' + TUESTES[c.tueste].toLowerCase() + '. Cámbialo si este café va a su aire.')
+  ];
+}
+function hoja(c) {
+  const marco = (titulo, cerrar, ...dentro) => [
+    h('button', { key: 'fondo', type: 'button', class: 'fondo', 'aria-label': 'Cerrar', onclick: cierra }),
+    h('div', { key: S.hoja + c.id, class: 'panel', role: 'dialog', 'aria-modal': 'true', 'aria-label': titulo },
+      h('div', { class: 'fila', style: 'margin-bottom:12px' }, h('h2', null, titulo), boton(cerrar, '', cierra)), dentro)
+  ];
+  if (S.hoja === 'receta' && c.mejor) {
+    const r = recetaDe(c.mejor, c), fila = (txt, a, b) => h('div', { class: 'cambio' }, h('span', { class: 'claro' }, txt),
+      h('span', { class: 'gris' }, a === b ? '' : a + ' →'), h('b', { class: a === b ? 'gris' : 'tverde' }, b));
+    return marco('La receta cambia así', 'Cerrar',
+      fila('Dosis', f1(c.dosis) + ' g', f1(r.dosis) + ' g'), fila('Ratio', fr(c.ratio), fr(r.ratio)), fila('Tiempo objetivo', obj(c.dmin), obj(r.dmin)),
+      fila('Temperatura', c.temp + ' °C', r.temp + ' °C'), fila('Molino', eureka(c.dial), eureka(r.dial)),
+      boton('Usar como receta', 'verde todo', () => haz({ que: 'receta', tiro: c.mejor.num }, () => { S.hoja = ''; }, 'Receta guardada')));
+  }
+  if (S.hoja === 'cata') {
+    const k = c.cata, n = SABORES.filter((_, i) => k.sabores >> i & 1).length;
+    return marco('Cata de ' + c.nombre, 'Listo',
+      h('div', { class: 'claro', style: 'margin-bottom:10px' }, 'Elige hasta 4 sabores. Llevas ' + n + '.'),
+      h('div', { class: 'chips', role: 'group', 'aria-label': 'Sabores' }, SABORES.map((x, i) => {
+        const on = k.sabores >> i & 1;
+        return chip(x, on, 'ambar', () => on || n < 4 ? cambiaCata(c, { sabores: k.sabores ^ 1 << i }) : avisa('Como mucho, 4 sabores'));
+      })),
+      ESCALAS.map(([e, txt]) => h('div', { class: 'escala', role: 'group', 'aria-label': txt }, h('span', null, txt),
+        [1, 2, 3, 4, 5].map((v) => chip(v, k[e] === v, 'ambar', () => cambiaCata(c, { [e]: k[e] === v ? 0 : v }), { 'aria-label': txt + ' ' + v })))),
+      texto('kn' + c.id, k.nota, MAX_NOTA, { placeholder: 'Cómo lo describirías', 'aria-label': 'Nota de cata', style: 'margin-top:16px' }, (v) => cambiaCata(c, { nota: v }, 800)));
+  }
+  if (S.hoja === 'editar') {
+    const d = dias(c), pon = (k, v) => () => cambiaCafe(c, { [k]: v });
+    const num = (txt, valor, k, inc, a, b) => paso(txt, valor, pon(k, lim(c[k] - inc, a, b)), pon(k, lim(c[k] + inc, a, b)));
+    const dia = (x) => () => cambiaCafe(c, { dia: D.hoy - (d === null ? 7 : lim(d + x, 0, 365)) });
+    return marco('Editar café', 'Listo',
+      texto('nc' + c.id, c.nombre, MAX_NOMBRE, { 'aria-label': 'Nombre del café', style: 'font-size:24px;font-weight:600' }, (v) => cambiaCafe(c, { nombre: v }, 800)),
+      h('div', { class: 'tres' }, TUESTES.map((x, i) => chip(x, c.tueste === i, 'azul', () => {
+        const [ratio, dmin, temp] = PARTIDA[i];
+        if (!c.cata.hasta) c.punto = PUNTO[i];
+        cambiaCafe(c, c.n ? { tueste: i } : { tueste: i, ratio, dmin, temp });
+      }))),
+      paso('Tostado hace', d === null ? '—' : d + (d === 1 ? ' día' : ' días'), dia(-1), dia(1), D.hoy !== null),
+      ...punto(c),
+      num('Dosis', f1(c.dosis) + ' g', 'dosis', 0.5, 5, 30), num('Ratio', fr(c.ratio), 'ratio', 0.1, 1, 3), num('Tiempo objetivo', obj(c.dmin), 'dmin', 1, 10, 35),
+      num('Temperatura', c.temp + ' °C', 'temp', 1, 86, 96), molino(c.dial, (v) => cambiaCafe(c, { dial: v })),
+      D.cafes.length > 1 && peligro('c', 'Eliminar café', 'Sí, eliminar. Sus tiros se conservan',
+        () => haz({ que: 'borrar_cafe', cafe: c.id }, () => { S.hoja = ''; S.borra = ''; location.hash = ''; }, 'Café eliminado'), { class: 'todo' + (S.borra === 'c' ? '' : ' rojo') }));
+  }
+  return [];
+}
+function pinta() {
+  let v;
+  if (sinPlaca && !D) v = [h('div', null, h('h1', null, 'La placa no responde'), h('p', { class: 'claro' }, 'Comprueba que está encendida y que el móvil está en el mismo Wi-Fi.'), boton('Reintentar', 'azul todo', lee))];
+  else if (!D) v = [h('div', { class: 'gris' }, 'Cargando…')];
+  else {
+    const c = D.cafes.find((x) => x.id === cafeAbierto());
+    v = [h('div', { key: c ? 'v' + c.id : 'lista' }, sinPlaca && h('div', { key: 'sin', class: 'ambar f', role: 'alert', style: 'margin-bottom:14px;padding:12px 16px;border-radius:12px' }, 'Sin conexión con la placa. Lo que cambies ahora no se guardará.'), c ? cuaderno(c) : lista()), ...(c && S.hoja ? hoja(c) : [])];
+  }
+  document.body.className = v.length > 1 && D ? 'hoja' : '';
+  retoca($('app'), v);
+}
+
+addEventListener('hashchange', () => {
+  suelta();
+  S.abierto = 0; S.borra = '';
+  if (!cafeAbierto()) S.hoja = '';
+  if (D) pinta();
+  scrollTo(0, 0);
+  if (!enCola) lee();
+});
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.hoja) cierra(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) suelta(); else if (!enCola) lee(); });
+addEventListener('pagehide', () => suelta());
+pinta();
+lee();
+</script>
+</body>
+</html>

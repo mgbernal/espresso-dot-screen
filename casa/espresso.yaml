@@ -1,0 +1,261 @@
+# Café: copia del historial y avisos. Va en /config/packages/espresso.yaml. Instalación: LEEME.md.
+# Para quitarlo todo, borrar este fichero y reiniciar; el historial se queda en /config/cafe/historial.csv.
+
+# Dirección de la placa. Sin plantillas a propósito: con ellas Home Assistant ejecuta la orden de otra forma.
+shell_command:
+  cafe_copia: python3 /config/cafe/copia_tiros.py http://192.168.1.50/cafe/tiros.csv /config/cafe/historial.csv
+
+# Sin `initial:`: así recuerdan su valor al reiniciar.
+input_boolean:
+  cafe_aviso_bateria:
+    name: "Café: batería ya avisada"
+  cafe_aviso_lavado:
+    name: "Café: lavado ya avisado"
+
+input_text:
+  cafe_aviso_tueste:
+    name: "Café: tueste ya avisado"
+  cafe_aviso_punto:
+    name: "Café: en su punto ya avisado"
+
+input_datetime:
+  cafe_ultima_copia:
+    name: "Café: última copia"
+    has_date: true
+    has_time: true
+
+input_select:
+  cafe_dias_max:
+    name: "Café: avisar a los días de tueste"
+    icon: mdi:calendar-alert
+    options: ["45", "30", "60", "90"]  # la primera es la de partida
+
+script:
+  cafe_avisa:
+    alias: "Café: avisa"
+    mode: queued
+    fields:
+      titulo:
+        description: Título del aviso
+      mensaje:
+        description: Texto del aviso
+    variables:
+      movil: ""  # servicio de tu móvil, por ejemplo: notify.mobile_app_iphone. Vacío: solo dentro de Home Assistant
+    sequence:
+      - action: persistent_notification.create
+        data:
+          title: "{{ titulo }}"
+          message: "{{ mensaje }}"
+      - if:
+          - "{{ movil != '' }}"
+        then:
+          - action: "{{ movil }}"
+            continue_on_error: true
+            data:
+              title: "{{ titulo }}"
+              message: "{{ mensaje }}"
+
+  cafe_copia:
+    alias: "Café: copia el historial"
+    mode: queued
+    variables:
+      # Hoja de Google donde añadir cada tiro nuevo (LEEME.md): el identificador de la integración Google Sheets.
+      # Vacío: no se añade a ninguna hoja.
+      hoja: ""
+    sequence:
+      - action: shell_command.cafe_copia
+        response_variable: r
+      - choose:
+          - conditions:
+              - "{{ r['returncode'] == 0 }}"
+            sequence:
+              - action: input_datetime.set_datetime
+                target:
+                  entity_id: input_datetime.cafe_ultima_copia
+                data:
+                  timestamp: "{{ now().timestamp() }}"
+              - action: persistent_notification.dismiss
+                data:
+                  notification_id: cafe_copia
+              # La segunda línea de la copia trae los tiros nuevos en JSON (casa/copia_tiros.py)
+              - variables:
+                  nuevos: >-
+                    {% set l = r['stdout'].split('\n') %}{{ l[1] | from_json if l | length > 1 else [] }}
+              - if:
+                  - "{{ hoja != '' and nuevos | length > 0 }}"
+                then:
+                  - action: google_sheets.append_sheet
+                    continue_on_error: true
+                    data:
+                      config_entry: "{{ hoja }}"
+                      worksheet: Tiros
+                      add_created_column: false
+                      data: "{{ nuevos }}"
+          # 1 = la placa no responde: lo normal es que esté apagada, y la copia siguiente lo recoge todo
+          - conditions:
+              - "{{ r['returncode'] != 1 }}"
+            sequence:
+              - action: persistent_notification.create
+                data:
+                  notification_id: cafe_copia
+                  title: "Café: no se pudo copiar el historial"
+                  message: "{{ r['stdout'] or r['stderr'] }}"
+
+automation:
+  - id: cafe_copia
+    alias: "Café: copiar el historial"
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id: sensor.timemore_poc_cambios_del_cuaderno
+        not_to: [unavailable, unknown]
+        for: "00:01:00"
+      - trigger: time
+        at: "04:30:00"
+      - trigger: homeassistant
+        event: start
+    actions:
+      - action: script.cafe_copia
+
+  # Cada aviso sale una vez: se marca antes de avisar, por si el servicio del móvil falla. Solo se rearma con un dato válido: un reinicio no cuenta como arreglo.
+  - id: cafe_aviso_bateria
+    alias: "Café: avisar de la batería"
+    triggers:
+      - trigger: state
+        entity_id: sensor.timemore_poc_bateria
+        for: "00:00:10"
+      - trigger: time
+        at: "09:00:00"
+      - trigger: homeassistant
+        event: start
+    actions:
+      - choose:
+          - conditions:
+              - "{{ has_value('sensor.timemore_poc_bateria') and states('sensor.timemore_poc_bateria') | float <= 20 }}"
+              - "{{ is_state('input_boolean.cafe_aviso_bateria', 'off') and 9 <= now().hour < 22 }}"
+            sequence:
+              - action: input_boolean.turn_on
+                target:
+                  entity_id: input_boolean.cafe_aviso_bateria
+              - action: script.cafe_avisa
+                data:
+                  titulo: "Carga la báscula"
+                  mensaje: "Le queda un {{ states('sensor.timemore_poc_bateria') | int }} %."
+          - conditions:
+              - "{{ has_value('sensor.timemore_poc_bateria') and states('sensor.timemore_poc_bateria') | float > 40 }}"
+            sequence:
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: input_boolean.cafe_aviso_bateria
+
+  - id: cafe_aviso_lavado
+    alias: "Café: avisar del lavado"
+    triggers:
+      - trigger: state
+        entity_id: sensor.timemore_poc_tiros_hasta_el_lavado
+        for: "00:00:10"
+      - trigger: time
+        at: "09:00:00"
+      - trigger: homeassistant
+        event: start
+    actions:
+      - choose:
+          - conditions:
+              - "{{ has_value('sensor.timemore_poc_tiros_hasta_el_lavado') and states('sensor.timemore_poc_tiros_hasta_el_lavado') | float <= 0 }}"
+              - "{{ is_state('input_boolean.cafe_aviso_lavado', 'off') and 9 <= now().hour < 22 }}"
+            sequence:
+              - action: input_boolean.turn_on
+                target:
+                  entity_id: input_boolean.cafe_aviso_lavado
+              - action: script.cafe_avisa
+                data:
+                  titulo: "Toca lavar la cafetera"
+                  mensaje: "Has llegado a los tiros que pusiste como límite."
+          - conditions:
+              - "{{ has_value('sensor.timemore_poc_tiros_hasta_el_lavado') and states('sensor.timemore_poc_tiros_hasta_el_lavado') | float > 0 }}"
+            sequence:
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: input_boolean.cafe_aviso_lavado
+
+  - id: cafe_aviso_tueste
+    alias: "Café: avisar del café pasado de fecha"
+    triggers:
+      - trigger: state
+        entity_id:
+          - sensor.timemore_poc_cafe_en_uso
+          - sensor.timemore_poc_dias_desde_el_tueste
+          - input_select.cafe_dias_max
+        for: "00:05:00"  # café y días llegan por separado, y al estrenar bolsa se tarda en cambiar la fecha
+      - trigger: time
+        at: "09:00:00"
+      - trigger: homeassistant
+        event: start
+    actions:
+      - choose:
+          - conditions:
+              - "{{ has_value('sensor.timemore_poc_cafe_en_uso') and has_value('sensor.timemore_poc_dias_desde_el_tueste') }}"
+              - "{{ states('sensor.timemore_poc_dias_desde_el_tueste') | float >= states('input_select.cafe_dias_max') | float(45) }}"
+              - "{{ states('sensor.timemore_poc_cafe_en_uso') != states('input_text.cafe_aviso_tueste') and 9 <= now().hour < 22 }}"
+            sequence:
+              - action: input_text.set_value
+                target:
+                  entity_id: input_text.cafe_aviso_tueste
+                data:
+                  value: "{{ states('sensor.timemore_poc_cafe_en_uso') }}"
+              - action: script.cafe_avisa
+                data:
+                  titulo: "Café pasado de fecha"
+                  mensaje: >-
+                    {{ states('sensor.timemore_poc_cafe_en_uso') }} lleva
+                    {{ states('sensor.timemore_poc_dias_desde_el_tueste') | int }} días tostado.
+          - conditions:
+              - "{{ has_value('sensor.timemore_poc_cafe_en_uso') and states('input_text.cafe_aviso_tueste') not in ['', 'unknown', 'unavailable'] }}"
+              - >-
+                {{ states('sensor.timemore_poc_cafe_en_uso') != states('input_text.cafe_aviso_tueste') or
+                (has_value('sensor.timemore_poc_dias_desde_el_tueste') and
+                states('sensor.timemore_poc_dias_desde_el_tueste') | float < states('input_select.cafe_dias_max') | float(45)) }}
+            sequence:
+              - action: input_text.set_value
+                target:
+                  entity_id: input_text.cafe_aviso_tueste
+                data:
+                  value: ""
+
+  # Una vez por bolsa: se rearma cuando el café en uso vuelve a estar reposando (bolsa nueva con la misma ficha)
+  - id: cafe_aviso_punto
+    alias: "Café: avisar cuando está en su punto"
+    triggers:
+      - trigger: state
+        entity_id:
+          - sensor.timemore_poc_cafe_en_uso
+          - sensor.timemore_poc_momento_del_cafe
+        for: "00:05:00"  # café y momento llegan por separado
+      - trigger: time
+        at: "09:00:00"
+      - trigger: homeassistant
+        event: start
+    actions:
+      - choose:
+          - conditions:
+              - "{{ has_value('sensor.timemore_poc_cafe_en_uso') and is_state('sensor.timemore_poc_momento_del_cafe', 'En su punto') }}"
+              - "{{ states('sensor.timemore_poc_cafe_en_uso') != states('input_text.cafe_aviso_punto') and 9 <= now().hour < 22 }}"
+            sequence:
+              - action: input_text.set_value
+                target:
+                  entity_id: input_text.cafe_aviso_punto
+                data:
+                  value: "{{ states('sensor.timemore_poc_cafe_en_uso') }}"
+              - action: script.cafe_avisa
+                data:
+                  titulo: "Café en su punto"
+                  mensaje: "{{ states('sensor.timemore_poc_cafe_en_uso') }} ya está en su mejor momento."
+          - conditions:
+              - "{{ is_state('sensor.timemore_poc_momento_del_cafe', 'Reposando') }}"
+              - "{{ states('sensor.timemore_poc_cafe_en_uso') == states('input_text.cafe_aviso_punto') }}"
+            sequence:
+              - action: input_text.set_value
+                target:
+                  entity_id: input_text.cafe_aviso_punto
+                data:
+                  value: ""

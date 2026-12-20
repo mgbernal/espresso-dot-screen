@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador · El espresso, al gramo</title>
+<meta name="description" content="Simulador para probar la pantalla, la báscula, la cafetera y la web del móvil sin tener nada en casa.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--tostado:#15100C;--tostado2:#1E1611;--tostado3:#2B2018;--linea:#3B2D23;--linea2:#4E3C2E;--crema:#C98E52;--crema2:#E6BE88;--leche:#F3EADD;--texto:#DCCFC0;--suave:#A8988A;--nogal:#5B3A22}
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--texto);font:16px/1.5 Barlow,system-ui,sans-serif;min-height:100vh;
+    background:radial-gradient(1100px 620px at 58% 8%,rgba(214,150,84,.13) 0%,rgba(214,150,84,0) 60%),radial-gradient(1600px 900px at 50% 40%,#22170F 0%,var(--tostado) 70%) fixed}
+  a{color:var(--crema2);text-underline-offset:3px}
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 32px;flex-wrap:wrap;max-width:1560px;margin:0 auto;padding:28px 28px 8px}
+  .marca{display:flex;flex-direction:column;gap:2px}
+  .marca small{font:600 12px Barlow;letter-spacing:.22em;text-transform:uppercase;color:var(--crema)}
+  header h1{font:600 34px/1.05 Fraunces,serif;color:var(--leche);margin:0;letter-spacing:-.01em}
+  header h1 em{font-weight:400;color:var(--crema2)}
+  header p{margin:0;color:var(--suave);max-width:560px}
+  .escena{max-width:1560px;margin:0 auto;padding:18px 28px 36px;display:grid;gap:28px;grid-template-columns:minmax(280px,380px) minmax(460px,1fr) 300px;align-items:start}
+  @media (max-width:1280px){.escena{grid-template-columns:minmax(280px,380px) 1fr}.col-movil{grid-column:1/-1;justify-self:center;text-align:center}}
+  @media (max-width:840px){.escena{grid-template-columns:1fr;padding:12px 16px 30px}header{padding:20px 16px 4px}}
+  .titulo-col{display:flex;align-items:center;gap:10px;font:400 italic 19px Fraunces,serif;color:var(--leche);margin:0 0 12px}
+  .titulo-col::before{content:attr(data-n);font:600 11px Barlow;font-style:normal;letter-spacing:.12em;color:var(--crema);border:1px solid var(--linea2);border-radius:999px;padding:2px 8px}
+  .titulo-col::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--linea2),rgba(0,0,0,0))}
+  /* Marco de la pantalla (el contenido es el del aparato real) */
+  .aparato{position:relative;width:100%;aspect-ratio:1;border-radius:7%;padding:9.5%;
+    background:linear-gradient(150deg,#2a2725 0%,#151413 50%,#0c0b0b 100%);
+    box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 0 0 1px #34302c inset,0 30px 50px -24px rgba(0,0,0,.9),0 60px 80px -50px rgba(0,0,0,.8)}
+  .aparato::before{content:"";position:absolute;left:12%;right:12%;bottom:-16px;height:16px;border-radius:0 0 50% 50%;background:radial-gradient(closest-side,rgba(0,0,0,.55),rgba(0,0,0,0));pointer-events:none}
+  .aparato::after{content:"";position:absolute;inset:9.5%;border-radius:1.6%;pointer-events:none;background:linear-gradient(125deg,rgba(255,240,220,.08) 0%,rgba(255,255,255,0) 38%);box-shadow:0 0 0 1px rgba(0,0,0,.9)}
+  .cristal{position:relative;width:100%;height:100%;border-radius:1.6%;overflow:hidden;background:#000}
+  .lienzo{position:absolute;left:0;top:0;width:720px;height:720px;transform-origin:0 0;background:#101014;color:#fff;font-family:"Barlow Condensed",sans-serif;font-weight:600;font-variant-numeric:tabular-nums;overflow:hidden;user-select:none;cursor:pointer}
+  .lienzo *{box-sizing:content-box}
+  .lienzo [data-a]{cursor:pointer}
+  .lienzo [data-a]:active{filter:brightness(1.25)}
+  .nota-toca{font-size:14px;color:var(--suave);text-align:center;margin:14px 0 0}
+  /* La cocina */
+  .cocina{position:relative;border-radius:18px;overflow:hidden;background:#1d150f;box-shadow:0 0 0 1px var(--linea) ,0 30px 60px -30px rgba(0,0,0,.85)}
+  .cocina svg{display:block;width:100%;height:auto}
+  .pie-foto{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 4px 0;font-size:13px;color:var(--suave)}
+  .pie-foto b{font-weight:600;color:var(--texto)}
+  .acciones{margin-top:18px}
+  .sigue{position:relative;margin:0 0 14px;padding:14px 18px 14px 20px;min-height:58px;border-radius:14px;background:linear-gradient(180deg,#261C15,#1F1712);box-shadow:0 0 0 1px var(--linea) inset;
+    font:500 18px/1.4 Barlow;color:var(--leche)}
+  .sigue::before{content:"Siguiente paso";display:block;font:600 11px Barlow;letter-spacing:.16em;text-transform:uppercase;color:var(--crema);margin-bottom:2px}
+  .sigue::after{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--crema)}
+  .sigue span{color:var(--crema2);font-weight:600}
+  .botones{display:flex;flex-wrap:wrap;gap:10px;min-height:52px}
+  .bt{border:0;border-radius:12px;min-height:52px;padding:12px 22px;font:600 16px Barlow,sans-serif;letter-spacing:.01em;cursor:pointer;user-select:none;touch-action:manipulation;
+    background:linear-gradient(180deg,#DDA466,#C08447);color:#1E130B;box-shadow:0 1px 0 rgba(255,235,205,.45) inset,0 -2px 0 rgba(0,0,0,.18) inset,0 6px 14px -6px rgba(0,0,0,.7);transition:transform .12s,filter .15s,opacity .2s}
+  .bt:hover{filter:brightness(1.06)}
+  .bt:active{transform:translateY(1px);box-shadow:0 1px 3px rgba(0,0,0,.5) inset}
+  .bt:focus-visible,.mini:focus-visible{outline:2px solid var(--crema2);outline-offset:3px}
+  .botones .bt:not(.s):not(:disabled){animation:llama 2.6s ease-in-out infinite}
+  @keyframes llama{0%,100%{box-shadow:0 1px 0 rgba(255,235,205,.45) inset,0 -2px 0 rgba(0,0,0,.18) inset,0 6px 14px -6px rgba(0,0,0,.7),0 0 0 0 rgba(222,165,102,0)}50%{box-shadow:0 1px 0 rgba(255,235,205,.45) inset,0 -2px 0 rgba(0,0,0,.18) inset,0 6px 14px -6px rgba(0,0,0,.7),0 0 0 6px rgba(222,165,102,.16)}}
+  .bt.s{background:#231A14;color:var(--leche);box-shadow:0 0 0 1px var(--linea2) inset,0 4px 10px -6px rgba(0,0,0,.7)}
+  .bt.s:hover{background:#2C2119}
+  .bt:disabled{opacity:.38;cursor:default;transform:none;animation:none;filter:none}
+  .ajustes-t{margin:22px 0 10px;font:600 11px Barlow;letter-spacing:.16em;text-transform:uppercase;color:var(--suave)}
+  .ajustes{display:grid;gap:10px;grid-template-columns:repeat(4,minmax(0,1fr))}
+  @media (max-width:1440px){.ajustes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:420px){.ajustes{grid-template-columns:1fr}}
+  .ajuste{display:grid;grid-template-columns:42px 1fr 42px;grid-template-rows:auto auto;align-items:center;gap:2px 6px;background:linear-gradient(180deg,#211812,#1A130E);border-radius:14px;padding:10px 10px 12px;box-shadow:0 0 0 1px var(--linea) inset}
+  .ajuste small{grid-column:1/-1;text-align:center;color:var(--suave);font-size:13px;line-height:1.2;margin-bottom:4px}
+  .ajuste b{white-space:nowrap;color:var(--leche);font:600 26px/1 "Barlow Condensed";text-align:center;font-variant-numeric:tabular-nums}
+  .ajuste .bt{grid-column:1/-1;min-height:44px;padding:8px 14px}
+  .mini{border:0;width:42px;height:42px;border-radius:50%;cursor:pointer;color:var(--leche);font:500 22px/1 Barlow;
+    background:radial-gradient(circle at 50% 35%,#3A2C22,#241A13);box-shadow:0 0 0 1px var(--linea2) inset,0 3px 6px -2px rgba(0,0,0,.7)}
+  .mini:hover{background:radial-gradient(circle at 50% 35%,#46352A,#2A1F17)}
+  .mini:active{transform:translateY(1px)}
+  /* El móvil */
+  .movil{width:300px;height:620px;border-radius:46px;background:linear-gradient(150deg,#2a2725,#0d0c0c 60%);padding:11px;position:relative;margin:0 auto;
+    box-shadow:0 0 0 1px #3a3531 inset,0 1px 0 rgba(255,255,255,.08) inset,0 30px 60px -28px rgba(0,0,0,.9)}
+  .movil::before{content:"";position:absolute;top:20px;left:50%;width:84px;height:22px;margin-left:-42px;border-radius:12px;background:#000;z-index:2}
+  .movil iframe{width:100%;height:100%;border:0;border-radius:35px;background:#101014;display:block}
+  .tostada{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--leche);color:#1A120C;padding:12px 20px;border-radius:12px;font-weight:600;box-shadow:0 10px 30px -10px rgba(0,0,0,.7);opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
+  .tostada.ver{opacity:1}
+  .pie{max-width:1560px;margin:0 auto;padding:0 28px 40px;color:var(--suave);font-size:14px}
+  .pie p{margin:0;padding-top:16px;border-top:1px solid var(--linea);max-width:900px}
+</style>
+</head>
+<body>
+<header>
+  <div class="marca"><small>El espresso, al gramo</small><h1>Simulador <em>de la barra</em></h1></div>
+  <p>Todo se puede tocar: la pantalla, los botones de abajo, la cafetera y el móvil. <a href="../">Volver a la web</a></p>
+</header>
+
+<div class="escena">
+  <div>
+    <p class="titulo-col" data-n="1">La pantalla</p>
+    <div class="aparato"><div class="cristal"><div class="lienzo" id="pant"></div></div></div>
+    <p class="nota-toca">Se maneja con el dedo, como la de verdad.</p>
+  </div>
+
+  <div>
+    <p class="titulo-col" data-n="2">La cocina</p>
+    <div class="cocina" id="cocina"></div>
+    <div class="pie-foto"><span><b>Molino</b> con su dial</span><span><b>Cafetera de espresso</b> con la Timemore Dot en la bandeja</span></div>
+    <div class="acciones">
+      <p class="sigue" id="sigue" aria-live="polite"></p>
+      <div class="botones" id="botones"></div>
+      <p class="ajustes-t">Ajustes</p>
+      <div class="ajustes">
+        <div class="ajuste"><small>Temperatura</small><button class="mini" data-aj="temp:-1" aria-label="Bajar temperatura">−</button><b id="aj-temp"></b><button class="mini" data-aj="temp:1" aria-label="Subir temperatura">+</button></div>
+        <div class="ajuste"><small>Dial del molino</small><button class="mini" data-aj="dial:-0.5" aria-label="Moler más fino">−</button><b id="aj-dial"></b><button class="mini" data-aj="dial:0.5" aria-label="Moler más grueso">+</button></div>
+        <div class="ajuste"><small>Velocidad del simulador</small><button class="mini" data-aj="vel:-1" aria-label="Más despacio">−</button><b id="aj-vel"></b><button class="mini" data-aj="vel:1" aria-label="Más deprisa">+</button></div>
+        <div class="ajuste"><small>Báscula</small><button class="bt s" id="aj-dot">Apagar</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-movil">
+    <p class="titulo-col" data-n="3">El móvil</p>
+    <div class="movil"><iframe id="movil" src="movil.html" title="Web de cafés y tiros en el móvil"></iframe></div>
+    <p class="nota-toca">La web real de la placa. Los tiros hechos en el simulador aparecen aquí.</p>
+  </div>
+</div>
+<div class="pie"><p>Simulación aproximada: la velocidad del café depende del dial del molino y la temperatura solo cambia el aviso. Los cafés y tiros de partida son de ejemplo y se borran al recargar la página.</p></div>
+<div class="tostada" id="tostada"></div>
+
+<script>
+(function(){
+'use strict';
+// ====================== Datos compartidos con el móvil ======================
+var HOY = Math.floor(Date.now()/86400000), AHORA = Math.floor(Date.now()/1000);
+function cafe(id,nombre,tueste,dias,dosis,ratio,dmin,temp,dial,sab,a,d,c,nota){
+  return {id:id,nombre:nombre,tueste:tueste,dia:HOY-dias,dosis:dosis,ratio:ratio,dmin:dmin,temp:temp,dial:dial,ideal:dial,
+    cata:{sabores:sab,acidez:a,dulzor:d,cuerpo:c,nota:nota,desde:0,hasta:0}};
+}
+function tiroDe(num,cafeId,haceH,molido,taza,seg,sabor,extra){
+  return Object.assign({num:num,cuando:AHORA-Math.round(haceH*3600),dias:10,dosis:18,molido:molido,taza:taza,seg:seg,dial:15,ratio:2,
+    dmin:20,temp:93,cafe:cafeId,sabor:sabor||0,fav:false,prueba:false,raro:false,nombre:'',nota:''},extra||{});
+}
+var SIM = window.SIM = {
+  uso:1, ultId:3, cambios:0,
+  cafes:[
+    cafe(1,'Etiopía Guji',0,12,18.0,2.0,20,94,15.0,19,4,4,2,'Jazmín y limón, muy limpio'),
+    cafe(2,'Brasil Cerrado',1,27,18.0,2.0,18,93,16.0,224,2,4,4,'Va muy bien con leche'),
+    cafe(3,'Sumatra',2,5,18.0,1.8,16,91,17.0,0,0,0,0,'')
+  ],
+  tiros:[],
+  hoy:function(){return HOY;},
+  ocupada:function(){return E.paso==='extraccion';},
+  cambio:function(){SIM.cambios++;},
+  aviso:function(t){tostada(t);},
+  consejoMolino:function(c){
+    var ts=SIM.tiros.filter(function(t){return t.cafe===c.id&&!t.prueba&&!t.raro;}).sort(function(a,b){return b.num-a.num;}).slice(0,3);
+    if(!ts.length) return null;
+    var m=ts.reduce(function(s,t){return s+t.seg;},0)/ts.length;
+    if(m<c.dmin) return {txt:'Muele más fino, a '+coma(c.dial-0.5),porque:'Tus últimos tiros han salido rápidos',cambia:true};
+    if(m>c.dmin+5) return {txt:'Muele más grueso, a '+coma(c.dial+0.5),porque:'Tus últimos tiros han salido lentos',cambia:true};
+    return {txt:'Sigue con el '+coma(c.dial),porque:'Tus últimos tiros han salido en tiempo',cambia:false};
+  }
+};
+for(var i=1;i<=12;i++) SIM.tiros.push(tiroDe(i,1,24*(14-i),18.0,36+(i%3)*0.4,20+(i%5),(i%4)===0?0:(i%3)+1,{dial:15+(i%2)*0.5}));
+SIM.tiros.push(tiroDe(13,2,30,18.0,36.4,19,2,{dial:16,temp:93,dmin:18}));
+var ultNum=13;
+
+// ====================== Estado de la cocina ======================
+var VASITO=14.2, TAZA=182.0;
+var E = window.E = {
+  paso:'receta',          // receta, cafes, grano, moler, molido, taza, lista, extraccion, resultado, lavado
+  sobre:null,             // lo que hay en la báscula: null, 'vasito', 'taza'
+  vasito:'vacio',         // vacio, grano, molido
+  grano:0, molido:0, retencion:0, moliendo:0, molidoListo:false,
+  porta:'puesto',         // puesto (vacío), fuera, cargado (fuera, con café), listo (puesto con café), usado (puesto tras el tiro)
+  purgado:false,
+  tara:0, bomba:false, tBomba:0, sStop:null, dot:true,
+  tazaCafe:0, resultado:null, sabor:null, tiros:0, lavarCada:5, margen:2.0,
+  temp:93, dial:15.0, vel:1, avisoPorta:false
+};
+var VELS=[1,2,4];
+function cafeUso(){return SIM.cafes.find(function(c){return c.id===SIM.uso;})||SIM.cafes[0];}
+function objetivo(){var c=cafeUso();return Math.round(c.dosis*c.ratio*10)/10;}
+function coma(x,d){return (+x).toFixed(d==null?1:d).replace('.',',');}
+
+// Física del tiro: s = segundos desde la primera gota
+var PREINF=6;
+function caudalBase(){var c=cafeUso();return 1.62*Math.exp((E.dial-(c.ideal==null?c.dial:c.ideal))*0.42);}
+function pesoTiro(s){ if(s<=0) return 0; var R=caudalBase(); return R*(s-2*(1-Math.exp(-s/2))); }
+function pesoActual(){
+  if(E.paso!=='extraccion'&&E.paso!=='resultado') return E.tazaCafe;
+  var t=E.tBomba, s=t-PREINF;
+  if(E.sStop==null) return pesoTiro(s);
+  var R=caudalBase(), g=pesoTiro(E.sStop), dt=Math.max(0,s-E.sStop);
+  return g+R*1.25*(1-Math.exp(-dt/1.1));
+}
+function brutoBascula(){
+  if(!E.sobre) return 0;
+  if(E.sobre==='vasito') return VASITO+(E.vasito==='grano'?E.grano:E.vasito==='molido'?E.molido:0);
+  return TAZA+E.tazaCafe;
+}
+function netoBascula(){return brutoBascula()-E.tara;}
+
+// ====================== Sonido ======================
+var ac=null;
+function pita(f,ms,n){
+  try{ ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    for(var k=0;k<(n||1);k++){ var o=ac.createOscillator(),g=ac.createGain(),t0=ac.currentTime+k*(ms/1000+0.08);
+      o.frequency.value=f; o.type='sine'; g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.18,t0+0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001,t0+ms/1000); o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0+ms/1000+0.02);} }catch(e){}
+}
+var tostT;
+function tostada(t){var el=document.getElementById('tostada');el.textContent=t;el.classList.add('ver');clearTimeout(tostT);tostT=setTimeout(function(){el.classList.remove('ver');},2400);}
+
+// ====================== Acciones de la cocina ======================
+function irA(p){E.paso=p;E.tPaso=performance.now();}
+var A = window.A = {
+  ponerVasito:function(){ E.sobre='vasito'; E.vasito='vacio'; E.grano=0; E.molido=0; E.molidoListo=false;
+    if(E.paso==='receta'||E.paso==='cafes'||E.paso==='espera'){ E.tara=VASITO; irA('grano'); pita(1400,90); } },
+  echar:function(g){ if(E.sobre!=='vasito') return; E.vasito='grano'; E.grano=Math.max(0,E.grano+g); },
+  retirarGrano:function(){ E.sobre=null; E.tara=0; if(E.paso==='grano'){ irA('moler'); E.retencion=0.1+Math.random()*0.2; } },
+  moler:function(){ if(E.moliendo||E.molidoListo) return; E.moliendo=performance.now(); },
+  girarDial:function(){ E.dial=cafeUso().dial; },
+  ponerMolido:function(){ E.sobre='vasito'; E.tara=VASITO; E.vasito='molido'; E.molido=Math.max(0,E.grano-E.retencion); irA('molido'); pita(1400,90); },
+  retirarMolido:function(){ E.sobre=null; E.tara=0; E.porta='fuera'; irA('taza'); },
+  cargar:function(){ E.porta='cargado'; E.vasito='vacio'; tostada('Café en el portafiltro, repartido y prensado'); },
+  purgar:function(){ E.purgado=true; E.purga=performance.now(); },
+  ponerPorta:function(){ E.porta='listo'; },
+  ponerTaza:function(){ E.sobre='taza'; E.tazaCafe=0; E.tara=TAZA; irA('lista'); pita(1400,90);
+    if(E.temp!==ultTemp()) setTimeout(function(){pita(880,160,2);},400); },
+  bomba:function(){
+    if(E.bomba){ E.bomba=false; E.sStop=E.tBomba-PREINF; return; }
+    if(E.porta!=='listo'){ tostada('Falta poner el portafiltro con el café'); return; }
+    E.bomba=true; E.tBomba=0; E.sStop=null; E.tazaCafe=0; E.stopPitado=false; irA('extraccion');
+  },
+  quitarPorta:function(){ E.porta='fuera_vacio'; E.avisoPorta=false; tostada('Pastilla al cajón y portafiltro limpio'); },
+  devolverPorta:function(){ E.porta='puesto'; },
+  retirarTaza:function(){ E.sobre=null; E.tazaCafe=0; E.tara=0; tostada('¡A disfrutarlo!'); }
+};
+function ultTemp(){ var c=cafeUso(), ts=SIM.tiros.filter(function(t){return t.cafe===c.id;}).sort(function(a,b){return b.num-a.num;}); return ts.length?ts[0].temp:c.temp; }
+
+// Qué botones se ven en cada momento
+function botones(){
+  var b=[], p=E.paso;
+  var B=function(txt,acc,o){b.push({txt:txt,acc:acc,s:o&&o.s,dis:o&&o.dis,hold:o&&o.hold});};
+  if(p==='receta'||p==='cafes'){
+    if(E.sobre==='taza') B('Retirar la taza','retirarTaza');
+    if(E.porta==='usado') B('Quitar el portafiltro','quitarPorta');
+    else if(E.porta==='fuera_vacio') B('Volver a poner el portafiltro','devolverPorta',{s:1});
+    if(E.sobre!=='taza') B('Poner el vasito del molino en la báscula','ponerVasito');
+  }
+  if(p==='espera') B('Poner el vasito del molino en la báscula','ponerVasito');
+  if(p==='grano'){ B('Echar granos (mantener pulsado)','echar',{hold:1}); B('Quitar unos granos','quitar',{s:1}); B('Retirar el vasito','retirarGrano',{s:1}); }
+  if(p==='moler'&&!E.moliendo&&!E.molidoListo&&E.dial!==cafeUso().dial) B('Girar el dial del molino a '+coma(cafeUso().dial),'girarDial');
+  if(p==='moler'){ B(E.moliendo?'Moliendo…':E.molidoListo?'Molido':'Moler','moler',{dis:E.moliendo||E.molidoListo}); B('Poner el vasito con lo molido','ponerMolido',{dis:!E.molidoListo}); }
+  if(p==='molido') B('Retirar el vasito','retirarMolido');
+  if(p==='taza'){
+    if(E.porta==='fuera') B('Echar al portafiltro, repartir y prensar','cargar');
+    if(E.porta==='cargado'){ B('Purgar el grupo','purgar',{s:1,dis:E.purgado}); B('Poner el portafiltro','ponerPorta'); }
+    B('Poner la taza en la báscula','ponerTaza',{s:E.porta!=='listo'});
+  }
+  if(p==='lista'){ if(E.porta==='cargado') B('Poner el portafiltro','ponerPorta'); B('Arrancar la bomba','bomba',{dis:E.porta!=='listo'}); }
+  if(p==='extraccion') B(E.bomba?'Parar la bomba':'Bomba parada','bomba',{dis:!E.bomba});
+  if(p==='resultado'){ if(E.porta==='usado') B('Quitar el portafiltro','quitarPorta',{s:1}); }
+  return b;
+}
+function siguiente(){
+  var p=E.paso, c=cafeUso();
+  if(!E.dot) return 'La báscula está apagada: hay que <span>encenderla</span> para seguir.';
+  if(p==='receta'||p==='cafes'){
+    if(E.porta==='usado') return 'Primero, <span>quitar el portafiltro</span> del tiro anterior.';
+    return 'Para empezar, <span>poner el vasito</span> en la báscula. Se pueden cambiar la dosis y la proporción en la pantalla.';
+  }
+  if(p==='espera') return '<span>Poner el vasito</span> en la báscula.';
+  if(p==='grano'){ var n=netoBascula(); return Math.abs(n-c.dosis)<=0.15?'En su punto: <span>retirar el vasito</span> para moler.':'<span>Echar granos</span> hasta llegar a '+coma(c.dosis)+' g.'; }
+  if(p==='moler'&&!E.moliendo&&!E.molidoListo&&E.dial!==c.dial) return 'La pantalla indica dónde dejar el molino: <span>girar el dial</span> a '+coma(c.dial)+' ('+giroTxt(E.dial-c.dial).toLowerCase()+').';
+  if(p==='moler') return E.molidoListo?'<span>Poner el vasito</span> con el café molido.':'<span>Moler</span> el grano.';
+  if(p==='molido') return 'Pesado. <span>Retirar el vasito</span> para preparar el portafiltro.';
+  if(p==='taza'){
+    if(E.porta==='fuera') return '<span>Echar el café</span> en el portafiltro, repartir y prensar.';
+    if(E.porta==='cargado') return 'Purgar el grupo si se quiere y <span>poner el portafiltro</span>.';
+    return '<span>Poner la taza</span> en la báscula.';
+  }
+  if(p==='lista') return E.temp!==ultTemp()?'Ojo: la cafetera está a '+E.temp+' °C y el último tiro fue a '+ultTemp()+' °C. <span>Arrancar la bomba</span> cuando se quiera.':'Todo listo: <span>arrancar la bomba</span>.';
+  if(p==='extraccion') return E.sStop!=null?'Cayendo las últimas gotas…':(netoBascula()>=objetivo()-E.margen?'<span>¡STOP! Parar la bomba ya.</span>':'Extrayendo. Hay que <span>parar la bomba</span> cuando la pantalla diga STOP.');
+  if(p==='resultado') return E.sabor==null?'Probar el café y <span>decir en la pantalla</span> cómo sabe.':'Pulsar <span>Terminar</span> en la pantalla.';
+  if(p==='lavado') return 'Toca limpiar el grupo. Pulsar <span>Hecho</span> en la pantalla.';
+  return '';
+}
+
+// ====================== Pantalla ======================
+var C={sup:'#2A2A31',t2:'#D5D5DC',t3:'#A9A9B3',grano:'#C8E06A',bebida:'#FFB23E',molido:'#7CC7FF',error:'#FF7A66'};
+function abs(st,html,a){return '<div'+(a?' data-a="'+a+'"':'')+' style="position:absolute;'+st+'">'+html+'</div>';}
+function boton(st,txt,a,fondo,color,tam){return abs('height:92px;border-radius:16px;display:flex;align-items:center;justify-content:center;background:'+(fondo||C.sup)+';color:'+(color||'#fff')+';font-size:'+(tam||40)+'px;'+st,txt,a);}
+var flecha=function(a){return '<div data-a="'+a+'" style="position:absolute;left:24px;top:14px;width:80px;height:80px"><svg width="56" height="56" viewBox="0 0 56 56" style="margin:10px 0 0 12px" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M34 14 L20 28 L34 42"/></svg></div>';};
+function diasTxt(c){ if(c.dia==null) return 'Sin fecha de tueste'; var d=HOY-c.dia, P=[[10,35],[7,28],[5,21]][c.tueste]; return d+' días · '+(d<P[0]?'reposando':d<=P[1]?'en su punto':'pasándose'); }
+function franjaPorta(){ return E.porta==='usado'?abs('left:0;right:0;top:0;height:64px;background:#FFB23E;color:#101014;font-size:38px;line-height:64px;text-align:center','Quita el portafiltro'):''; }
+
+function pReceta(){
+  var c=cafeUso(), r=c.ratio, taza=objetivo(), pct=Math.round(100/(1+r));
+  var dc=HOY-(c.dia==null?HOY:c.dia), P=[[10,35],[7,28],[5,21]][c.tueste], col=c.dia==null?C.t3:(dc>=P[0]&&dc<=P[1]?C.grano:C.bebida);
+  var x=144+(r-1)/2*376;
+  return abs('left:40px;top:16px;width:360px;height:92px','<div style="font-size:44px;line-height:1;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+c.nombre+' ›</div><div style="font-size:36px;line-height:1;margin-top:8px;color:'+(E.dot?col:C.error)+'">'+(E.dot?diasTxt(c):'Báscula sin conexión')+'</div>','cafes')+
+    boton('right:154px;top:16px;width:92px','<svg width="52" height="52" viewBox="0 0 52 52" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20 H15 L26 10 V42 L15 32 H6 Z" fill="#fff"/><path d="M33 20 Q38 26 33 32"/><path d="M39 13 Q50 26 39 39"/></svg>','vol')+
+    boton('right:40px;top:16px;width:100px','Molino','molino',null,null,38)+
+    abs('left:40px;top:150px;width:112px;height:112px;border-radius:56px;background:'+C.sup+';font-size:80px;line-height:108px;text-align:center;font-weight:500','−','dmenos')+
+    abs('left:568px;top:150px;width:112px;height:112px;border-radius:56px;background:'+C.sup+';font-size:80px;line-height:108px;text-align:center;font-weight:500','+','dmas')+
+    abs('left:160px;right:160px;top:128px;text-align:center;color:'+C.grano,'<span style="font-size:184px;line-height:1;letter-spacing:-4px">'+coma(c.dosis)+'</span><span style="font-size:56px">g</span>')+
+    abs('left:40px;right:40px;top:300px;height:92px;border-radius:16px;overflow:hidden;display:flex;font-size:38px',
+      '<div style="width:'+pct+'%;background:'+C.grano+';color:#101014;display:flex;align-items:center;justify-content:center">'+coma(c.dosis)+' g</div><div style="flex:1;background:'+C.bebida+';color:#101014;display:flex;align-items:center;justify-content:center">1:'+coma(r)+' · '+coma(taza,0)+' g en taza</div>')+
+    boton('left:40px;top:410px;width:92px','−','rmenos',null,null,60)+
+    abs('left:144px;top:448px;width:432px;height:16px;border-radius:8px;background:#4A4A54','')+
+    abs('left:'+x+'px;top:428px;width:56px;height:56px;border-radius:28px;background:'+C.bebida,'')+
+    boton('left:588px;top:410px;width:92px','+','rmas',null,null,60)+
+    [1.5,2,2.5,3].map(function(v,i){var on=Math.abs(r-v)<0.05;return boton('left:'+(144+i*112)+'px;top:512px;width:86px','1:'+coma(v,v%1?1:0),'ratio:'+v,on?'#fff':C.sup,on?'#101014':'#fff',36);}).join('')+
+    boton('left:40px;top:604px;width:200px','Moler ya','molerya',null,null,42)+
+    boton('left:256px;top:604px;width:424px','Pesar el grano','pesar','#fff','#101014',44)+
+    franjaPorta();
+}
+function pCafes(){
+  return flecha('volver')+abs('left:112px;top:32px;font-size:40px;line-height:1','Tu café')+
+    SIM.cafes.map(function(c,i){var on=c.id===SIM.uso;
+      return abs('left:40px;right:40px;top:'+(112+i*112)+'px;height:96px;border-radius:16px;background:'+(on?'#fff':C.sup)+';color:'+(on?'#101014':'#fff')+';padding:0 24px;width:592px;display:flex;flex-direction:column;justify-content:center',
+        '<div style="font-size:44px;line-height:1">'+c.nombre+'</div><div style="font-size:30px;line-height:1.1;margin-top:4px;color:'+(on?'#444':C.t3)+'">'+coma(c.dosis)+' g · 1:'+coma(c.ratio)+' · '+diasTxt(c)+'</div>','usar:'+c.id);}).join('')+
+    abs('left:40px;right:40px;top:640px;text-align:center;font-size:32px;color:'+C.t3,'Los cafés se crean y se editan desde el móvil');
+}
+function montonSVG(f,tipo){
+  f=Math.max(0,Math.min(1.15,f));
+  var top=690-f*300, w=f*320;
+  var d='M'+(360-w-120)+' 720 Q'+(360-w/2)+' '+(top+40)+' 360 '+top+' Q'+(360+w/2)+' '+(top+40)+' '+(360+w+120)+' 720 Z';
+  var pat=tipo==='grano'?'<pattern id="pg" width="46" height="34" patternUnits="userSpaceOnUse"><rect width="46" height="34" fill="#4A2814"/><ellipse cx="14" cy="12" rx="12" ry="8" fill="#6B3E1F" transform="rotate(-20 14 12)"/><path d="M5 15 Q14 10 23 9" stroke="#23140B" stroke-width="3" fill="none"/><ellipse cx="36" cy="26" rx="11" ry="7" fill="#5A3319" transform="rotate(25 36 26)"/><path d="M27 23 Q36 28 45 29" stroke="#23140B" stroke-width="3" fill="none"/></pattern>'
+    :'<pattern id="pg" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#3E2412"/><circle cx="3" cy="4" r="2" fill="#5A3319"/><circle cx="9" cy="9" r="1.6" fill="#6B3E1F"/></pattern>';
+  return f>0?'<svg width="720" height="720" style="position:absolute;left:0;top:0"><defs>'+pat+'</defs><path d="'+d+'" fill="url(#pg)"/></svg>':'';
+}
+function pPesaje(tipo){
+  var c=cafeUso(), obj=c.dosis, col=tipo==='grano'?C.grano:C.molido, sinVasito=!E.sobre;
+  var g=sinVasito?0:netoBascula(), dif=g-obj, estado, pista='', aguja;
+  if(tipo==='grano'){
+    estado=sinVasito?'Pon el vasito':Math.abs(dif)<=0.15?'En su punto':dif<0?'Faltan '+coma(-dif)+' g':'Sobran '+coma(dif)+' g';
+    pista=Math.abs(dif)<=0.15&&!sinVasito?'Retíralo para seguir':'';
+  } else if(tipo==='moler'){
+    estado=E.moliendo?'Moliendo…':E.molidoListo?'Vuelve a poner el vasito':'Muele el café'; g=0;
+  } else {
+    estado='Entraron '+coma(g)+' g'; pista=coma(Math.max(0,E.grano-g))+' g se quedan en el molino';
+  }
+  aguja=40+Math.max(0,Math.min(440,(g/obj)*220));
+  return montonSVG(g/obj,tipo==='grano'?'grano':'molido')+flecha('atras')+
+    abs('left:112px;top:32px;font-size:40px;line-height:1',tipo==='grano'?'Café en grano':'Café molido')+
+    abs('left:40px;right:40px;top:142px;text-align:right;font-size:36px;line-height:1;color:'+col,'Objetivo '+coma(obj)+' g')+
+    abs('left:0;right:0;top:188px;height:4px;background:'+col,'')+
+    abs('left:40px;top:124px;width:440px;height:24px;border-radius:12px;background:'+C.sup,'')+
+    abs('left:216px;top:124px;width:88px;height:24px;background:'+col,'')+
+    abs('left:'+aguja+'px;top:108px;width:10px;height:56px;border-radius:5px;background:#fff','')+
+    abs('left:0;right:0;top:232px;text-align:center;text-shadow:0 2px 16px rgba(0,0,0,.7)','<span style="font-size:300px;line-height:.82;letter-spacing:-6px">'+coma(Math.max(0,g))+'</span><span style="font-size:80px">g</span>')+
+    abs('left:0;right:0;top:522px;text-align:center;font-size:48px;line-height:1;text-shadow:0 2px 16px rgba(0,0,0,.8)',estado)+
+    abs('left:0;right:0;top:626px;text-align:center;font-size:40px;line-height:1;text-shadow:0 2px 16px rgba(0,0,0,.8)',pista);
+}
+function pTaza(){
+  var puesta=E.paso==='lista', dt=(performance.now()-(E.tPaso||0))/1000, marca=puesta?Math.min(1,dt/0.5):0;
+  var difT=E.temp!==ultTemp();
+  return franjaPorta()+abs('left:40px;right:40px;top:96px;text-align:center;font-size:76px;line-height:1',puesta?'Lista':'Pon la taza')+
+    abs('left:40px;right:40px;top:184px;text-align:center;font-size:36px;line-height:1;color:'+C.t2,puesta?(E.porta==='listo'?'Arranca la cafetera':'Pon el portafiltro'):'Antes: reparte, prensa y purga el grupo')+
+    abs('left:40px;right:40px;top:232px;text-align:center;font-size:36px;line-height:1;color:'+(difT?C.bebida:C.t3),'Cafetera a '+E.temp+' °C'+(difT?' · el último, a '+ultTemp()+' °C':''))+
+    '<svg width="640" height="400" viewBox="0 0 640 400" style="position:absolute;left:40px;top:244px;overflow:visible">'+
+    '<rect x="0" y="340" width="640" height="48" rx="16" fill="#2A2A31"/>'+
+    '<rect x="3" y="343" width="634" height="42" rx="14" fill="none" stroke="#FFB23E" stroke-width="6" opacity="'+(puesta?1:0)+'"/>'+
+    '<g transform="translate(0 '+(puesta?0:-40)+')" opacity="'+(puesta?1:0.25)+'">'+
+    '<path d="M430 156 H458 A46 46 0 0 1 458 248 H424" fill="none" stroke="#fff" stroke-width="22"/>'+
+    '<path d="M190 130 H430 V210 A112 112 0 0 1 318 322 H302 A112 112 0 0 1 190 210 Z" fill="#fff"/>'+
+    '<rect x="212" y="322" width="196" height="14" rx="7" fill="#fff"/>'+
+    '<path d="M262 214 L298 250 L362 178" fill="none" stroke="#101014" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="150" stroke-dashoffset="'+(150*(1-marca))+'"/>'+
+    '</g></svg>'+abs('left:0;right:0;top:654px;text-align:center;font-size:56px;line-height:1;opacity:'+(puesta?1:0),coma(Math.max(0,netoBascula()))+' g');
+}
+function X(s){return 40+s/36*640;}
+function Y(g){var o=objetivo();return 600-g/o*420;}
+var curva=[];
+function pExtraccion(){
+  var c=cafeUso(), s=E.tBomba-PREINF, g=Math.max(0,netoBascula()), o=objetivo();
+  var sv=E.sStop!=null?E.sStop:Math.max(0,s);
+  var R=caudalBase(), fl=s<=0?0:(E.sStop!=null&&s>E.sStop?R*1.25*Math.exp(-(s-E.sStop)/1.1)/1.1:R*(1-Math.exp(-s/2)));
+  var faltan=(o-E.margen-g)/Math.max(fl,0.6), verPrev=s>6&&E.sStop==null&&faltan>0;
+  var lin=curva.length>1?'M'+curva.map(function(p){return X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1);}).join(' L'):'';
+  var px=X(Math.max(0,Math.min(sv,36))), py=Y(g), dmin=c.dmin, dmax=c.dmin+5, liq=Math.max(150,Y(g));
+  var stopF=g<o-E.margen-3*Math.max(fl,0.6)?0:Math.min(1,(g-(o-E.margen-3*Math.max(fl,0.6)))/(3*Math.max(fl,0.6)));
+  if(E.sStop!=null) stopF=1;
+  var halo='text-shadow:0 0 6px #101014,0 0 16px #101014,0 0 28px #101014;';
+  var svg='<svg width="720" height="720" style="position:absolute;left:0;top:0">'+
+    '<rect x="'+X(dmin)+'" y="150" width="'+(X(dmax)-X(dmin))+'" height="450" fill="#1E1E24"/>'+
+    '<rect x="0" y="'+liq+'" width="720" height="'+(600-liq)+'" fill="#4A2814"/>'+(g>0.5?'<line x1="0" y1="'+(liq+7)+'" x2="720" y2="'+(liq+7)+'" stroke="#D09A5B" stroke-width="14"/>':'')+
+    '<rect x="'+X(dmin)+'" y="204" width="'+(X(dmax)-X(dmin))+'" height="396" fill="#fff" opacity="0.08"/>'+
+    '<rect x="'+X(dmin)+'" y="156" width="'+(X(dmax)-X(dmin))+'" height="48" rx="12" fill="none" stroke="#fff" stroke-width="4"/>'+
+    '<line x1="424" y1="180" x2="720" y2="180" stroke="#fff" stroke-width="3" stroke-dasharray="4 12"/>'+
+    (lin?'<path d="'+lin+'" fill="none" stroke="#FFB23E" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>':'')+
+    (verPrev?'<path d="M'+px+' '+py+' L'+X(sv+faltan+1)+' '+Y(o)+'" fill="none" stroke="#FFB23E" stroke-width="6" stroke-dasharray="2 14" stroke-linecap="round"/>':'')+
+    (s>0?'<circle cx="'+px+'" cy="'+py+'" r="15" fill="#FFB23E"/>':'')+
+    '<line x1="0" y1="600" x2="720" y2="600" stroke="#fff" stroke-width="3"/></svg>';
+  var h=svg+abs('left:40px;top:32px;font-size:40px;line-height:1',s<=0?'Esperando la primera gota':'Extracción')+
+    abs('left:'+(X(dmin)-20)+'px;top:106px;width:'+(X(dmax)-X(dmin)+40)+'px;text-align:center;font-size:36px;line-height:1',dmin+'–'+dmax+' s')+
+    abs('right:24px;top:106px;font-size:36px;line-height:1',coma(o,0)+' g')+
+    abs('left:36px;top:96px;'+halo,'<span style="font-size:208px;line-height:.85;letter-spacing:-4px">'+coma(g)+'</span><span style="font-size:56px">g</span>')+
+    abs('left:40px;top:300px;'+halo,'<span style="font-size:120px;line-height:.85">'+Math.floor(Math.max(0,sv))+'</span><span style="font-size:48px">s</span>')+
+    abs('left:40px;top:418px;font-size:36px;line-height:1;color:'+C.t2+';'+halo,s<=0?'Preinfusión':coma(fl)+' g/s')+
+    abs('left:556px;top:226px;width:144px;text-align:right;'+halo+'opacity:'+(verPrev&&faltan<9?1:0),'<div style="font-size:36px;line-height:1">STOP en</div><div style="font-size:88px;line-height:1;color:#FFB23E">'+Math.max(1,Math.ceil(faltan))+' s</div>')+
+    abs('left:40px;right:40px;top:636px;text-align:center;font-size:36px;line-height:1;color:'+C.t2,'El final se detecta solo');
+  if(stopF>0) h+=abs('left:0;top:0;width:640px;height:664px;clip-path:inset('+((1-stopF)*100)+'% 0 0 0);background:#FFB23E;color:#101014;padding:32px 40px 24px;display:flex;flex-direction:column',
+    '<div style="display:flex;justify-content:space-between;font-size:72px;line-height:1"><span>'+coma(g)+' g</span><span>'+Math.floor(Math.max(0,sv))+' s</span></div><div style="margin:auto 0;text-align:center;font-size:300px;line-height:.85;font-weight:700;letter-spacing:-4px">STOP</div>');
+  return h;
+}
+
+// Pantalla «Al molino» (p_molino.cpp): el dial como hay que dejarlo y cuánto girar desde donde está.
+function fmtDial(x){var v=Math.round(x*100);return v%10===0?coma(x):Math.floor(v/100)+','+String(Math.abs(v%100)).padStart(2,'0');}
+function fmtEureka(d){var v=Math.floor(d/20);return v+' · '+fmtDial(d-v*20);}
+function giroTxt(g){
+  var num=function(x){return x===Math.floor(x)?String(x):fmtDial(x);};
+  var c=Math.round(Math.abs(g)*100)/100, r;
+  if(c===0.25) r='Un cuarto'; else if(c===0.5) r='Medio número'; else if(c===0.75) r='Tres cuartos'; else if(c===1) r='1 número';
+  else if(c<20) r=num(c)+' números';
+  else { var v=Math.floor(c/20), resto=c-v*20; r=v+(v===1?' vuelta':' vueltas'); if(resto>0) r+=' y '+num(resto); }
+  return r+(g>0?' a la derecha':' a la izquierda');
+}
+function pMolino(){
+  var c=cafeUso(), d=c.dial, g=Math.round((E.dial-d)*100)/100, vuelta=Math.floor(d/20), n=d-vuelta*20;
+  var giro, nota, lado=0;
+  if(g===0){ giro='No lo toques'; nota='Igual que en el último café'; }
+  else { lado=g>0?1:-1; giro=giroTxt(g); nota='Estaba en '+fmtEureka(E.dial)+(g>2?' · de 2 en 2, moliendo':g>0?' · más fino, moliendo':' · más grueso'); }
+  var cx=240, cy=240, s='<svg width="480" height="480" viewBox="0 0 480 480" style="position:absolute;left:120px;top:76px">'+
+    '<circle cx="240" cy="240" r="234" fill="#3A3A43"/><circle cx="240" cy="240" r="226" fill="#1C1C22"/>';
+  for(var i=0;i<80;i++){
+    var larga=i%4===0, ang=(i/4-n)*Math.PI/10, sx=-Math.sin(ang), sy=Math.cos(ang), r0=larga?146:160, r1=178;
+    s+='<line x1="'+(cx+r0*sx).toFixed(1)+'" y1="'+(cy+r0*sy).toFixed(1)+'" x2="'+(cx+r1*sx).toFixed(1)+'" y2="'+(cy+r1*sy).toFixed(1)+'" stroke="'+(larga?'#fff':C.t2)+'" stroke-width="'+(larga?5:3)+'" stroke-linecap="round"/>';
+    if(larga) s+='<text x="'+(cx+203*sx).toFixed(1)+'" y="'+(cy+203*sy).toFixed(1)+'" dy="0.36em" text-anchor="middle" font-size="38" fill="#fff" font-family="Barlow Condensed" font-weight="600">'+(i/4)+'</text>';
+  }
+  s+='<path d="M'+(cx-26)+' '+(cy+112)+' L'+(cx+26)+' '+(cy+112)+' L'+cx+' '+(cy+174)+' Z" fill="'+C.molido+'"/><circle cx="240" cy="240" r="134" fill="'+C.sup+'"/></svg>';
+  var flechaGiro=lado===0?'':'<svg width="60" height="60" viewBox="0 0 60 60" style="flex:none'+(lado<0?';transform:scaleX(-1)':'')+'" fill="none" stroke="'+C.molido+'" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 40 A22 22 0 1 1 50 34"/><path d="M40 30 L51 39 L58 26"/></svg>';
+  return flecha('atras')+
+    abs('left:112px;top:32px;width:400px;font-size:40px;line-height:1','Al molino')+
+    abs('left:480px;top:34px;width:200px;text-align:right;font-size:36px;line-height:1;color:'+C.t3,coma(E.grano)+' g')+s+
+    abs('left:290px;top:212px;width:140px;height:48px;border-radius:10px;background:#C4122E;display:flex;align-items:center;justify-content:center;font-size:38px','Vuelta '+vuelta,'vuelta')+
+    abs('left:220px;top:274px;width:280px;text-align:center;font-size:120px;line-height:1;color:'+C.molido,fmtDial(n))+
+    abs('left:24px;top:556px;width:672px;height:60px;display:flex;align-items:center;justify-content:center;gap:18px',flechaGiro+'<span style="font-size:48px;line-height:1">'+giro+'</span>')+
+    abs('left:24px;top:626px;width:672px;text-align:center;font-size:36px;line-height:1;color:'+C.t3,nota)+
+    abs('left:24px;top:672px;width:672px;text-align:center;font-size:36px;line-height:1','Muele y vuelve a ponerlo en la báscula');
+}
+function pResultado(){
+  var r=E.resultado, c=cafeUso();
+  var col=r.veredicto==='En la diana'?C.grano:C.bebida;
+  var cur='M'+r.curva.map(function(p){return X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1);}).join(' L');
+  var area=cur+' L'+X(r.curva[r.curva.length-1][0])+' 600 L40 600 Z';
+  var cifras=[[coma(r.molido)+' g','café'],[coma(r.taza)+' g','taza'],['1:'+coma(r.taza/r.molido),'ratio'],[r.seg+' s','tiempo']];
+  var top=E.porta==='usado'?64:0;
+  var h=franjaPorta()+abs('left:40px;right:40px;top:'+(28+top)+'px',
+      '<div style="font-size:'+(top?100:116)+'px;line-height:.9;font-weight:700;color:'+col+'">'+r.veredicto+'</div>'+
+      '<div style="margin-top:14px;font-size:42px;line-height:1.1">'+(E.sabor==null?r.consejo:r.consejoSabor)+'</div>'+
+      '<div style="margin-top:8px;font-size:34px;line-height:1.1;color:'+C.t3+'">'+r.margenTxt+'</div>')+
+    '<svg width="640" height="'+(160-top/2)+'" viewBox="0 0 720 225" preserveAspectRatio="none" style="position:absolute;left:40px;top:'+(290+top/2)+'px">'+
+      '<rect x="'+X(c.dmin)+'" y="0" width="'+(X(c.dmin+5)-X(c.dmin))+'" height="225" fill="#2A2A31"/>'+
+      '<g transform="translate(0 -70) scale(1 0.49)"><path d="'+area+'" fill="#6B4A1C"/><path d="'+cur+'" fill="none" stroke="#FFB23E" stroke-width="12" stroke-linejoin="round"/></g>'+
+      '<line x1="0" y1="223" x2="720" y2="223" stroke="#fff" stroke-width="3"/></svg>'+
+    abs('left:40px;right:40px;top:470px;display:flex;gap:12px',cifras.map(function(k){return '<div style="flex:1"><div style="font-size:60px;line-height:1">'+k[0]+'</div><div style="font-size:34px;line-height:1.1;color:'+C.t3+'">'+k[1]+'</div></div>';}).join(''));
+  if(E.sabor==null) h+=['Ácido','Rico','Amargo','Saltar'].map(function(z,i){return boton('left:'+(40+i*163)+'px;top:604px;width:151px;height:96px',z,'sabor:'+(i<3?i+1:0),null,null,42);}).join('');
+  else h+=boton('left:40px;top:604px;width:640px;height:96px','Terminar','terminar','#fff','#101014',44);
+  return h;
+}
+function pLavado(){
+  return abs('left:40px;right:40px;top:120px;text-align:center;font-size:96px;line-height:1;color:'+C.molido,'Toca lavar')+
+    abs('left:40px;right:40px;top:250px;text-align:center;font-size:44px;line-height:1.2','Llevas '+E.tiros+' tiros desde el último lavado del grupo')+
+    abs('left:40px;right:40px;top:400px;text-align:center;font-size:36px;line-height:1.2;color:'+C.t2,'Filtro ciego, una pastilla y unos ciclos de bomba')+
+    boton('left:40px;top:604px;width:310px;height:96px','Luego','lavluego',null,null,44)+boton('left:370px;top:604px;width:310px;height:96px','Hecho','lavado','#fff','#101014',44);
+}
+function pPerdida(){
+  return abs('left:40px;right:40px;top:150px;text-align:center;font-size:88px;line-height:1;color:'+C.error,'Báscula perdida')+
+    abs('left:40px;right:40px;top:280px;text-align:center;font-size:44px;line-height:1.2','Enciende la Dot o acércala a la pantalla')+
+    abs('left:40px;right:40px;top:400px;text-align:center;font-size:36px;line-height:1.2;color:'+C.t2,E.paso==='extraccion'?'El tiro sigue: corta a ojo cuando toque':'En cuanto vuelva, se sigue donde se quedó');
+}
+function pantalla(){
+  if(!E.dot&&E.paso!=='receta'&&E.paso!=='cafes'&&E.paso!=='lavado') return pPerdida();
+  switch(E.paso){
+    case 'cafes': return pCafes();
+    case 'espera': case 'grano': return pPesaje('grano');
+    case 'moler': return pMolino();
+    case 'molido': return pPesaje('molido');
+    case 'taza': case 'lista': return pTaza();
+    case 'extraccion': return pExtraccion();
+    case 'resultado': return pResultado();
+    case 'lavado': return pLavado();
+    default: return pReceta();
+  }
+}
+// Toques en la pantalla
+function toca(a){
+  var c=cafeUso(), k=a.split(':');
+  pita(2000,25);
+  switch(k[0]){
+    case 'dmenos': c.dosis=Math.max(5,Math.round((c.dosis-0.5)*10)/10); SIM.cambio(); break;
+    case 'dmas': c.dosis=Math.min(30,Math.round((c.dosis+0.5)*10)/10); SIM.cambio(); break;
+    case 'rmenos': c.ratio=Math.max(1,Math.round((c.ratio-0.1)*10)/10); SIM.cambio(); break;
+    case 'rmas': c.ratio=Math.min(3,Math.round((c.ratio+0.1)*10)/10); SIM.cambio(); break;
+    case 'ratio': c.ratio=+k[1]; SIM.cambio(); break;
+    case 'cafes': irA('cafes'); break;
+    case 'usar': SIM.uso=+k[1]; SIM.cambio(); irA('receta'); break;
+    case 'volver': irA('receta'); break;
+    case 'pesar': if(E.porta==='usado'){tostada('Antes hay que quitar el portafiltro');break;} if(E.sobre==='vasito'){E.tara=brutoBascula();E.vasito='vacio';} irA(E.sobre==='vasito'?'grano':'espera'); break;
+    case 'molerya': tostada('«Moler ya» es para el enchufe del molino, que aún no está'); break;
+    case 'vuelta': tostada('En el aparato, la ventanita roja cambia de vuelta'); break;
+    case 'molino': tostada('La calibración del molino no está en el simulador'); break;
+    case 'vol': tostada('Volumen'); break;
+    case 'atras': irA('receta'); E.sobre=E.sobre==='vasito'?null:E.sobre; break;
+    case 'sabor': if(!E.resultado||E.paso!=='resultado') break; E.sabor=+k[1]; consejoSabor(); guardaTiro(); break;
+    case 'terminar':
+      E.tiros++; irA(E.tiros%E.lavarCada===0?'lavado':'receta'); break;
+    case 'lavado': E.tiros=0; irA('receta'); tostada('Contador de lavado a cero'); break;
+    case 'lavluego': irA('receta'); break;
+  }
+}
+function consejoSabor(){
+  var r=E.resultado, c=cafeUso();
+  var tx=['Apuntado, sin sabor','Ácido: ','Rico: repite la receta tal cual','Amargo: '][E.sabor];
+  if(E.sabor===1) tx+=r.veredicto==='Rápido'?'muele más fino, a '+coma(c.dial-0.5):'prueba 1 °C más o 1:'+coma(c.ratio+0.1);
+  if(E.sabor===3) tx+=r.veredicto==='Lento'?'muele más grueso, a '+coma(c.dial+0.5):'prueba 1 °C menos o 1:'+coma(c.ratio-0.1);
+  if(E.sabor===2&&r.veredicto!=='En la diana') tx='Rico aunque '+r.veredicto.toLowerCase()+': se guarda como bueno';
+  r.consejoSabor=tx;
+}
+function guardaTiro(){
+  var r=E.resultado, c=cafeUso();
+  ultNum++;
+  SIM.tiros.push({num:ultNum,cuando:Math.floor(Date.now()/1000),dias:c.dia==null?0:HOY-c.dia,dosis:c.dosis,molido:r.molido,taza:r.taza,seg:r.seg,
+    dial:E.dial,ratio:c.ratio,dmin:c.dmin,temp:E.temp,cafe:c.id,sabor:E.sabor,fav:false,prueba:false,raro:false,nombre:'',nota:''});
+  c.dial=E.dialSug==null?E.dial:E.dialSug; c.temp=E.temp;
+  SIM.cambio();
+}
+function terminaTiro(){
+  var c=cafeUso(), g=netoBascula(), seg=Math.round(E.sStop);
+  var dmin=c.dmin, ver=seg<dmin?'Rápido':seg>dmin+5?'Lento':'En la diana';
+  var consejo=ver==='Rápido'?'Ha corrido mucho: muele más fino, a '+coma(E.dial-0.5):ver==='Lento'?'Le ha costado: muele más grueso, a '+coma(E.dial+0.5):'Tiempo y peso dentro de lo previsto';
+  E.dialSug=ver==='Rápido'?E.dial-0.5:ver==='Lento'?E.dial+0.5:E.dial;
+  var caido=g-pesoTiro(E.sStop);
+  E.margen=Math.round((E.margen*0.6+caido*0.4)*10)/10;
+  E.resultado={veredicto:ver,consejo:consejo,margenTxt:'Tras el STOP cayeron '+coma(caido)+' g · margen '+coma(E.margen)+' g',molido:E.molido||c.dosis,taza:Math.round(g*10)/10,seg:seg,curva:curva.slice()};
+  E.sabor=null; E.porta='usado'; irA('resultado'); pita(1200,120,2);
+}
+
+// ====================== La cocina (dibujo) ======================
+// Rincón de café en casa: pared de azulejo, encimera de nogal, molino, cafetera de espresso de un grupo y accesorios.
+var DEFS_COCINA=(function(){
+  var g='';
+  // vetas del nogal (fijas)
+  for(var i=0;i<9;i++){var y=452+i*7.5, a=(i*37)%23;
+    g+='<path d="M0 '+y+' C 120 '+(y-3+a%5)+', 240 '+(y+4)+', 380 '+(y+(a%3))+' S 640 '+(y-4)+', 760 '+(y+2)+'" stroke="rgba(20,10,4,'+(0.18+(i%3)*0.07)+')" stroke-width="'+(1+(i%2))+'" fill="none"/>';}
+  return '<defs>'+
+  '<linearGradient id="inox" x1="0" x2="1"><stop offset="0" stop-color="#7d838a"/><stop offset=".08" stop-color="#b8bdc2"/><stop offset=".3" stop-color="#d8dbde"/><stop offset=".55" stop-color="#aeb3b9"/><stop offset=".78" stop-color="#d3d6da"/><stop offset=".93" stop-color="#a3a9af"/><stop offset="1" stop-color="#6f757c"/></linearGradient>'+
+  '<linearGradient id="inoxv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4e6e8"/><stop offset=".5" stop-color="#b4b9be"/><stop offset="1" stop-color="#868c93"/></linearGradient>'+
+  '<linearGradient id="cromo" x1="0" x2="1"><stop offset="0" stop-color="#6c7279"/><stop offset=".25" stop-color="#f1f2f3"/><stop offset=".45" stop-color="#9ea4aa"/><stop offset=".7" stop-color="#e6e8ea"/><stop offset="1" stop-color="#5f656b"/></linearGradient>'+
+  '<pattern id="cepillado" width="6" height="3" patternUnits="userSpaceOnUse"><rect width="6" height="3" fill="none"/><line x1="0" y1="1" x2="6" y2="1" stroke="rgba(255,255,255,.10)" stroke-width=".6"/><line x1="0" y1="2.4" x2="6" y2="2.4" stroke="rgba(0,0,0,.06)" stroke-width=".5"/></pattern>'+
+  '<linearGradient id="mate" x1="0" x2="1"><stop offset="0" stop-color="#151415"/><stop offset=".35" stop-color="#2c2a2b"/><stop offset=".6" stop-color="#232122"/><stop offset="1" stop-color="#0f0e0f"/></linearGradient>'+
+  '<linearGradient id="matev" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e2b2b"/><stop offset="1" stop-color="#121111"/></linearGradient>'+
+  '<linearGradient id="nogal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a4d2b"/><stop offset=".12" stop-color="#6a4125"/><stop offset="1" stop-color="#3f2614"/></linearGradient>'+
+  '<linearGradient id="nogalh" x1="0" x2="1"><stop offset="0" stop-color="#4a2c17"/><stop offset=".4" stop-color="#8a5a33"/><stop offset="1" stop-color="#4a2c17"/></linearGradient>'+
+  '<linearGradient id="canto" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e1c0f"/><stop offset="1" stop-color="#1a0f07"/></linearGradient>'+
+  '<radialGradient id="luz" cx=".42" cy="-.05" r=".85"><stop offset="0" stop-color="#5a3f2a"/><stop offset=".45" stop-color="#34251a"/><stop offset="1" stop-color="#1c140e"/></radialGradient>'+
+  '<pattern id="azulejo" width="64" height="26" patternUnits="userSpaceOnUse"><rect width="64" height="26" fill="none"/><path d="M0 .5 H64 M.5 0 V13 M32.5 13 V26 M0 13.5 H64" stroke="rgba(0,0,0,.28)" stroke-width="1.2"/><path d="M1.5 2 H31 M33.5 15 H63" stroke="rgba(255,225,190,.05)" stroke-width="1"/></pattern>'+
+  '<radialGradient id="sombra"><stop offset="0" stop-color="rgba(0,0,0,.55)"/><stop offset="1" stop-color="rgba(0,0,0,0)"/></radialGradient>'+
+  '<linearGradient id="loza" x1="0" x2="1"><stop offset="0" stop-color="#cfc6b8"/><stop offset=".35" stop-color="#f6f1e9"/><stop offset=".7" stop-color="#e9e2d6"/><stop offset="1" stop-color="#b9b0a2"/></linearGradient>'+
+  '<linearGradient id="chorro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a1d0b"/><stop offset=".5" stop-color="#8a4f22"/><stop offset="1" stop-color="#c58a4f"/></linearGradient>'+
+  '<linearGradient id="vidrio" x1="0" x2="1"><stop offset="0" stop-color="rgba(255,255,255,.28)"/><stop offset=".5" stop-color="rgba(255,255,255,.06)"/><stop offset="1" stop-color="rgba(255,255,255,.22)"/></linearGradient>'+
+  '<linearGradient id="hueco" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2d30"/><stop offset=".25" stop-color="#55595e"/><stop offset="1" stop-color="#8d9298"/></linearGradient>'+
+  '<linearGradient id="kraft" x1="0" x2="1"><stop offset="0" stop-color="#8a6a45"/><stop offset=".5" stop-color="#b38d5f"/><stop offset="1" stop-color="#7d5f3c"/></linearGradient>'+
+  '<g id="vetas">'+g+'</g>'+
+  '</defs>';
+})();
+function cocina(){
+  var t=performance.now()/1000, b=E.bomba, sobre=E.sobre, neto=netoBascula();
+  var cafeCae=E.paso==='extraccion'&&(E.tBomba>PREINF)&&(b||(E.sStop!=null&&E.tBomba-PREINF-E.sStop<3.5));
+  var agua=E.purga&&performance.now()-E.purga<1600;
+  var presion=b?Math.min(9,E.tBomba*3):0;
+  var porta=E.porta, enGrupo=porta==='puesto'||porta==='listo'||porta==='usado';
+  var tembla=E.moliendo?Math.sin(t*90)*1.2:0;
+  // Manómetro único (0–15 bar), con la franja de extracción marcada
+  var mano=function(cx,cy,val,max){
+    var R=37, ang=function(v){return (-130+260*v/max)*Math.PI/180;};
+    var arco=function(v0,v1,r){var a0=ang(v0),a1=ang(v1);return 'M'+(Math.sin(a0)*r).toFixed(2)+' '+(-Math.cos(a0)*r).toFixed(2)+' A'+r+' '+r+' 0 0 1 '+(Math.sin(a1)*r).toFixed(2)+' '+(-Math.cos(a1)*r).toFixed(2);};
+    var marcas='';
+    for(var i=0;i<=15;i++){var a=ang(i),l=i%5===0?7:4;marcas+='<line x1="'+(Math.sin(a)*(R-4-l)).toFixed(2)+'" y1="'+(-Math.cos(a)*(R-4-l)).toFixed(2)+'" x2="'+(Math.sin(a)*(R-4)).toFixed(2)+'" y2="'+(-Math.cos(a)*(R-4)).toFixed(2)+'" stroke="#2b2622" stroke-width="'+(i%5===0?1.8:1)+'"/>';}
+    var nums=[0,5,10,15].map(function(v){var a=ang(v);return '<text x="'+(Math.sin(a)*(R-17)).toFixed(1)+'" y="'+(-Math.cos(a)*(R-17)+3).toFixed(1)+'" text-anchor="middle" font-size="8.5" fill="#3a332d" font-family="Barlow">'+v+'</text>';}).join('');
+    var aa=-130+260*val/max;
+    return '<g transform="translate('+cx+' '+cy+')">'+
+      '<circle r="'+(R+7)+'" fill="url(#cromo)"/><circle r="'+(R+3)+'" fill="#3b3f44"/>'+
+      '<circle r="'+R+'" fill="#f3ede2"/>'+
+      '<path d="'+arco(8,10,R-5)+'" stroke="#b9823f" stroke-width="5" fill="none"/>'+
+      marcas+nums+
+      '<text y="17" text-anchor="middle" font-size="7" letter-spacing="1" fill="#6b625a" font-family="Barlow">BAR</text>'+
+      '<line x1="0" y1="6" x2="0" y2="'+(-(R-7))+'" stroke="#9e2b17" stroke-width="2.2" stroke-linecap="round" transform="rotate('+aa.toFixed(1)+')"/>'+
+      '<circle r="4.5" fill="#2b2622"/><circle r="1.6" fill="#8a8178"/>'+
+      '<path d="M-27 -20 A34 34 0 0 1 22 -27" stroke="rgba(255,255,255,.55)" stroke-width="3" fill="none" stroke-linecap="round"/>'+
+    '</g>';
+  };
+  var sombra=function(cx,cy,rx,ry,o){return '<ellipse cx="'+cx+'" cy="'+cy+'" rx="'+rx+'" ry="'+ry+'" fill="url(#sombra)" opacity="'+(o||1)+'"/>';};
+  var s='<svg viewBox="0 0 760 510" xmlns="http://www.w3.org/2000/svg" font-family="Barlow Condensed">'+DEFS_COCINA+
+  // Pared de azulejo con luz cálida y encimera de nogal
+  '<rect width="760" height="444" fill="url(#luz)"/><rect width="760" height="444" fill="url(#azulejo)"/>'+
+  '<rect y="420" width="760" height="24" fill="rgba(0,0,0,.22)"/>'+
+  '<rect y="440" width="760" height="70" fill="url(#nogal)"/><use href="#vetas"/>'+
+  '<rect y="440" width="760" height="2" fill="#a06b3f" opacity=".7"/>'+
+  '<rect y="494" width="760" height="16" fill="url(#canto)"/><rect y="494" width="760" height="1" fill="#8a5a33" opacity=".5"/>'+
+  // Sombras sobre la encimera
+  sombra(103,442,70,8)+sombra(460,443,230,10)+sombra(200,442,28,5)+sombra(712,442,42,6)+
+  // Repisa de nogal con una bolsa de café y un tarro de grano
+  '<g><rect x="668" y="196" width="92" height="9" fill="url(#nogal)"/><rect x="668" y="196" width="92" height="1.5" fill="#a06b3f"/>'+
+    '<rect x="668" y="205" width="92" height="10" fill="rgba(0,0,0,.25)"/>'+
+    '<path d="M680 196 L682 140 L686 132 H716 L720 140 L722 196 Z" fill="url(#kraft)"/><path d="M684 132 H718 L716 124 H686 Z" fill="#6e5234"/>'+
+    '<rect x="688" y="152" width="26" height="22" rx="2" fill="#f1e7d6"/><circle cx="701" cy="161" r="4.5" fill="none" stroke="#5a3a22" stroke-width="1.4"/><rect x="692" y="168" width="18" height="1.5" fill="#8a6a45"/>'+
+    '<rect x="730" y="160" width="24" height="36" rx="4" fill="url(#vidrio)" stroke="rgba(255,255,255,.25)"/><rect x="732" y="170" width="20" height="24" rx="3" fill="#4a2814"/>'+
+    [0,1,2,3,4,5].map(function(i){return '<ellipse cx="'+(736+(i%3)*6)+'" cy="'+(174+Math.floor(i/3)*8)+'" rx="2.6" ry="1.8" fill="#6B3E1F"/>';}).join('')+
+    '<rect x="728" y="154" width="28" height="7" rx="2" fill="#2a2523"/></g>'+
+  // ---- Molino (monodosis, genérico) ----
+  '<g transform="translate('+(18+tembla)+' 0)">'+
+    // embudo de carga
+    '<path d="M50 84 L120 84 L108 124 L62 124 Z" fill="url(#vidrio)" stroke="#8b9096" stroke-width="1.5"/>'+
+    '<rect x="47" y="80" width="76" height="6" rx="3" fill="url(#cromo)"/>'+
+    (E.paso==='moler'&&!E.molidoListo&&!E.moliendo?'<path d="M64 116 Q85 100 106 116 L108 124 L62 124 Z" fill="#5A3319"/><g fill="#6B3E1F">'+[0,1,2,3].map(function(i){return '<ellipse cx="'+(72+i*9)+'" cy="'+(113-(i%2)*3)+'" rx="4" ry="2.6"/>';}).join('')+'</g>':'')+
+    // corona del dial
+    '<rect x="36" y="124" width="98" height="30" rx="5" fill="url(#cromo)"/>'+
+    [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15].map(function(i){return '<rect x="'+(40+i*6)+'" y="126" width="2" height="26" fill="rgba(0,0,0,.18)"/>';}).join('')+
+    '<rect x="63" y="129" width="44" height="20" rx="3" fill="#f3ede2" stroke="#4a4540"/>'+
+    '<text x="85" y="145" text-anchor="middle" font-size="17" fill="#201a15" font-weight="700">'+coma(E.dial)+'</text>'+
+    '<path d="M85 122 L81 117 H89 Z" fill="#b9823f"/>'+
+    // cuerpo
+    '<rect x="42" y="154" width="86" height="282" rx="10" fill="url(#mate)"/>'+
+    '<rect x="42" y="154" width="86" height="282" rx="10" fill="none" stroke="rgba(255,255,255,.06)"/>'+
+    '<rect x="50" y="174" width="70" height="1" fill="rgba(255,255,255,.08)"/>'+
+    '<circle cx="85" cy="204" r="9" fill="#1a1919" stroke="#3d3a38" stroke-width="2"/><circle cx="85" cy="204" r="2.5" fill="'+(E.moliendo?'#e0a15c':'#4a4643')+'"/>'+
+    // hueco del vasito y boca de salida
+    '<rect x="52" y="248" width="66" height="120" rx="7" fill="#0b0a0a"/>'+
+    '<rect x="52" y="248" width="66" height="10" rx="5" fill="rgba(255,255,255,.04)"/>'+
+    '<path d="M76 258 L94 258 L91 274 L79 274 Z" fill="url(#cromo)"/>'+
+    (E.moliendo?'<path d="M85 276 L85 362" stroke="#5A3319" stroke-width="5" stroke-dasharray="3 4"><animate attributeName="stroke-dashoffset" from="0" to="-14" dur=".3s" repeatCount="indefinite"/></path>':'')+
+    '<rect x="48" y="368" width="74" height="6" rx="2" fill="#2a2827"/>'+
+    (E.paso==='moler'&&sobre!=='vasito'?'<g transform="translate(62 328)"><path d="M0 0 H46 L42 40 H4 Z" fill="url(#inoxv)" stroke="#6f757c"/><rect x="-1" y="-2" width="48" height="4" rx="2" fill="#d9dcdf"/>'+(E.moliendo||E.molidoListo?'<path d="M4 '+(E.molidoListo?6:38-Math.min(32,(performance.now()-E.moliendo)/90))+' H42 L40 38 H6 Z" fill="#3E2412"/>':'')+'</g>':'')+
+    '<rect x="46" y="430" width="78" height="8" rx="3" fill="#0d0c0c"/>'+
+  '</g>'+
+  // ---- Prensador sobre su alfombrilla y removedor de agujas ----
+  '<g><rect x="170" y="432" width="62" height="8" rx="3" fill="#1b1918"/>'+
+    '<rect x="182" y="414" width="36" height="19" rx="3" fill="url(#cromo)"/><ellipse cx="200" cy="414" rx="18" ry="3.5" fill="#d7dadd"/>'+
+    '<rect x="196" y="402" width="8" height="13" fill="url(#cromo)"/>'+
+    '<path d="M186 402 C 184 384, 190 368, 200 366 C 210 368, 216 384, 214 402 Z" fill="url(#nogalh)"/>'+
+    '<ellipse cx="200" cy="368" rx="7" ry="2.5" fill="rgba(255,220,180,.25)"/></g>'+
+  '<g><rect x="236" y="404" width="16" height="34" rx="3" fill="#2a2523"/><rect x="235" y="402" width="18" height="4" rx="2" fill="#3a3430"/>'+
+    '<rect x="240" y="378" width="8" height="26" rx="4" fill="url(#nogalh)"/>'+
+    '<path d="M241 376 L238 360 M243 376 L242 358 M245 376 L246 358 M247 376 L250 360" stroke="#c9cdd1" stroke-width=".8"/></g>'+
+  // ---- Cafetera de espresso de un grupo (genérica) ----
+  '<g>'+
+    // tazas en la bandeja calientatazas
+    '<g transform="translate(318 58)"><path d="M0 0 H34 L30 22 H4 Z" fill="#2f3a3a"/><rect x="-2" y="20" width="38" height="4" rx="2" fill="#253030"/><path d="M4 2 H9 L7 20 H5 Z" fill="rgba(255,255,255,.12)"/></g>'+
+    '<g transform="translate(360 58)"><path d="M0 0 H34 L30 22 H4 Z" fill="#e7dfd2"/><rect x="-2" y="20" width="38" height="4" rx="2" fill="#cfc6b8"/><path d="M4 2 H9 L7 20 H5 Z" fill="rgba(255,255,255,.5)"/></g>'+
+    '<rect x="270" y="82" width="380" height="5" rx="2" fill="url(#cromo)"/>'+
+    '<rect x="274" y="76" width="4" height="10" fill="#9aa0a6"/><rect x="642" y="76" width="4" height="10" fill="#9aa0a6"/>'+
+    '<rect x="270" y="76" width="380" height="3" rx="1.5" fill="#c9cdd1"/>'+
+    // cuerpo: frontal de acero cepillado y laterales negros mate
+    '<rect x="264" y="88" width="392" height="306" rx="12" fill="url(#matev)"/>'+
+    '<rect x="284" y="88" width="352" height="306" rx="4" fill="url(#inox)"/><rect x="284" y="88" width="352" height="306" rx="4" fill="url(#cepillado)"/>'+
+    '<rect x="284" y="88" width="352" height="2" fill="rgba(255,255,255,.6)"/>'+
+    // panel: temperatura, manómetro y bomba
+    '<rect x="330" y="112" width="74" height="40" rx="6" fill="#151312" stroke="#5d6267" stroke-width="2"/>'+
+    '<text x="367" y="141" text-anchor="middle" font-size="25" fill="#f2b56b" font-weight="600">'+E.temp+'°</text>'+
+    '<text x="367" y="166" text-anchor="middle" font-size="10" letter-spacing="1.5" fill="#4a4f55" font-family="Barlow" font-weight="600">TEMP.</text>'+
+    mano(460,138,presion,15)+
+    '<g data-cocina="bomba" style="cursor:pointer"><circle cx="553" cy="132" r="26" fill="rgba(0,0,0,0)"/>'+
+      '<circle cx="553" cy="132" r="20" fill="url(#cromo)"/><circle cx="553" cy="132" r="15" fill="'+(b?'#e3a25d':'#2a2a2c')+'" stroke="#141414" stroke-width="2"/>'+
+      (b?'<rect x="548" y="127" width="10" height="10" rx="1.5" fill="#2a170a"/>':'<path d="M549 125 L560 132 L549 139 Z" fill="#e8e2d8"/>')+
+      '<text x="553" y="166" text-anchor="middle" font-size="10" letter-spacing="1.5" fill="#4a4f55" font-family="Barlow" font-weight="600">BOMBA</text></g>'+
+    '<rect x="292" y="186" width="336" height="2" fill="rgba(0,0,0,.18)"/><rect x="292" y="188" width="336" height="1" fill="rgba(255,255,255,.4)"/>'+
+    // llaves de agua y de vapor
+    '<g><rect x="303" y="206" width="16" height="10" fill="url(#cromo)"/><circle cx="311" cy="206" r="13" fill="#1d1b1b"/><circle cx="311" cy="206" r="9" fill="#2c2a29"/><rect x="309" y="196" width="4" height="9" rx="2" fill="#5a5552"/></g>'+
+    '<path d="M311 216 L311 246 Q311 252 306 254" stroke="url(#cromo)" stroke-width="6" fill="none" stroke-linecap="round"/>'+
+    '<g><rect x="601" y="206" width="16" height="10" fill="url(#cromo)"/><circle cx="609" cy="206" r="13" fill="#1d1b1b"/><circle cx="609" cy="206" r="9" fill="#2c2a29"/><rect x="607" y="196" width="4" height="9" rx="2" fill="#5a5552"/></g>'+
+    '<path d="M609 216 L611 236 Q613 246 620 252 L640 346" stroke="url(#cromo)" stroke-width="7" fill="none" stroke-linecap="round"/>'+
+    '<circle cx="640" cy="348" r="3.5" fill="#8a9096"/>'+
+    // hueco bajo el grupo
+    '<rect x="330" y="246" width="260" height="150" rx="6" fill="url(#hueco)"/>'+
+    '<rect x="330" y="246" width="260" height="150" rx="6" fill="none" stroke="rgba(0,0,0,.25)"/>'+
+    // grupo
+    '<rect x="424" y="196" width="72" height="14" rx="3" fill="url(#cromo)"/>'+
+    '<path d="M418 210 H502 L498 252 H422 Z" fill="url(#cromo)"/>'+
+    '<rect x="414" y="250" width="92" height="12" rx="3" fill="url(#cromo)"/>'+
+    '<rect x="418" y="262" width="84" height="6" fill="#2a2726"/>'+
+    (agua&&!enGrupo?'<path d="M436 268 L434 400 M446 268 L445 400 M456 268 L456 400 M466 268 L466 400 M476 268 L477 400 M486 268 L488 400" stroke="rgba(190,220,250,.55)" stroke-width="2" stroke-dasharray="5 6"><animate attributeName="stroke-dashoffset" from="0" to="-22" dur=".3s" repeatCount="indefinite"/></path>':'')+
+    (enGrupo?'<g>'+
+      // portafiltro sin fondo con mango de nogal
+      '<path d="M416 268 H504 L500 288 Q460 296 420 288 Z" fill="url(#cromo)"/>'+
+      '<path d="M436 289 Q460 300 484 289 L482 296 Q460 304 438 296 Z" fill="'+(porta==='puesto'?'#9aa0a6':'#3a2111')+'"/>'+
+      '<path d="M417 274 L384 284 L384 292 L418 284 Z" fill="url(#cromo)"/>'+
+      '<path d="M386 282 L300 304 Q290 307 292 297 Q294 289 304 287 L386 274 Z" fill="url(#nogalh)"/>'+
+      '<path d="M380 279 L304 293" stroke="rgba(255,220,180,.25)" stroke-width="1.5"/>'+
+      '<rect x="380" y="272" width="8" height="22" rx="2" fill="#2a2726" transform="rotate(-14 384 283)"/>'+
+    '</g>':'')+
+    (cafeCae?'<path d="M460 300 Q461 '+(sobre==='taza'?328:350)+' 460 '+(sobre==='taza'?354:400)+'" stroke="url(#chorro)" stroke-width="'+(b?5:2)+'" fill="none" stroke-linecap="round" stroke-dasharray="14 2"><animate attributeName="stroke-dashoffset" from="0" to="-32" dur=".3s" repeatCount="indefinite"/></path>'+
+      '<path d="M460 300 L460 296" stroke="#3a1d0b" stroke-width="8" stroke-linecap="round" opacity="'+(b?1:.5)+'"/>':'')+
+    // bandeja de goteo con rejilla
+    '<rect x="306" y="396" width="308" height="8" rx="2" fill="#3b3f44"/>'+
+    [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25].map(function(i){return '<rect x="'+(312+i*11.6)+'" y="398" width="6.5" height="4" rx="1" fill="#16181a"/>';}).join('')+
+    '<rect x="300" y="404" width="320" height="32" rx="5" fill="url(#inox)"/><rect x="300" y="404" width="320" height="32" rx="5" fill="url(#cepillado)"/>'+
+    '<rect x="300" y="404" width="320" height="1.5" fill="rgba(255,255,255,.7)"/>'+
+    '<rect x="276" y="434" width="20" height="6" rx="2" fill="#0e0d0d"/><rect x="624" y="434" width="20" height="6" rx="2" fill="#0e0d0d"/>'+
+  '</g>'+
+  // ---- Cajón de posos ----
+  '<g><rect x="676" y="388" width="72" height="52" rx="8" fill="url(#mate)"/><rect x="684" y="388" width="56" height="10" rx="3" fill="#0b0b0b"/>'+
+    '<rect x="672" y="382" width="80" height="9" rx="4.5" fill="#3a3533"/><rect x="676" y="383" width="72" height="2" rx="1" fill="rgba(255,255,255,.1)"/></g>'+
+  // ---- Báscula Timemore Dot ----
+  '<g data-cocina="dot" style="cursor:pointer"><rect x="392" y="380" width="136" height="20" rx="6" fill="#121213" stroke="#2c2c2f"/>'+
+    '<rect x="392" y="380" width="136" height="3" rx="1.5" fill="rgba(255,255,255,.08)"/>'+
+    '<rect x="434" y="384" width="52" height="12" rx="2" fill="#050505"/>'+
+    '<text x="460" y="395" text-anchor="middle" font-size="12" fill="'+(E.dot?'#f4f4f4':'#333')+'" font-weight="600">'+(E.dot?coma(neto):'')+'</text></g>'+
+  // Lo que hay encima de la báscula
+  (sobre==='vasito'?'<g transform="translate(437 336)"><path d="M0 0 H46 L42 44 H4 Z" fill="url(#inoxv)" stroke="#6f757c"/><rect x="-1" y="-2" width="48" height="4" rx="2" fill="#d9dcdf"/>'+
+     (E.vasito==='grano'&&E.grano>0?'<path d="M3 '+(40-Math.min(36,E.grano*1.7))+' H43 L42 44 H4 Z" fill="#5A3319"/>'+'<g fill="#6B3E1F">'+[0,1,2,3,4].map(function(i){return '<ellipse cx="'+(8+i*8)+'" cy="'+(40-Math.min(36,E.grano*1.7)+2)+'" rx="4" ry="2.6"/>';}).join('')+'</g>':'')+
+     (E.vasito==='molido'?'<path d="M3 '+(40-Math.min(36,E.molido*1.7))+' H43 L42 44 H4 Z" fill="#3E2412"/>':'')+'</g>':'')+
+  (sobre==='taza'?'<g transform="translate(428 346)">'+
+     '<path d="M54 9 H60 A10 10 0 0 1 60 29 H50" fill="none" stroke="#e6ded1" stroke-width="5"/>'+
+     '<path d="M0 0 H56 V18 A24 16 0 0 1 32 34 H24 A24 16 0 0 1 0 18 Z" fill="url(#loza)"/>'+
+     '<ellipse cx="28" cy="1.5" rx="27" ry="3.4" fill="'+(E.tazaCafe>3?'#b97c43':'#3a332e')+'"/>'+
+     (E.tazaCafe>3?'<ellipse cx="25" cy="1" rx="14" ry="1.6" fill="#d8a46b" opacity=".7"/>':'')+
+     '<path d="M6 4 V18" stroke="rgba(255,255,255,.6)" stroke-width="3" stroke-linecap="round"/>'+
+     '<ellipse cx="28" cy="35" rx="34" ry="3" fill="#ddd4c6"/></g>':'')+
+  // Portafiltro fuera, sobre la encimera
+  (!enGrupo?'<g transform="translate(556 458)">'+sombra(10,16,90,8,.8)+
+     '<path d="M4 6 L-78 16 Q-88 17 -86 9 Q-84 3 -77 3 L4 -2 Z" fill="url(#nogalh)"/><path d="M-6 2 L4 1 L4 7 L-6 8 Z" fill="url(#cromo)"/>'+
+     '<ellipse cx="44" cy="10" rx="42" ry="13" fill="url(#cromo)"/><ellipse cx="44" cy="8" rx="35" ry="9.5" fill="'+(porta==='cargado'?'#1c0f07':'#3a3f44')+'"/>'+
+     (porta==='cargado'?'<ellipse cx="44" cy="8" rx="31" ry="8" fill="#3a2212"/><ellipse cx="40" cy="6" rx="18" ry="3.5" fill="#5a361c" opacity=".7"/>':'<ellipse cx="44" cy="8" rx="28" ry="6.5" fill="none" stroke="#6c7278" stroke-dasharray="1 2.5"/>')+
+     '</g>':'')+
+  '</svg>';
+  return s;
+}
+
+// ====================== Bucle ======================
+var pant=document.getElementById('pant'), coc=document.getElementById('cocina'), elSig=document.getElementById('sigue'), elBot=document.getElementById('botones');
+var ultPant='', ultCoc='', ultBot='', ultSig='', ultCambios=-1, prev=performance.now(), mantener=null;
+function ajusta(){pant.style.transform='scale('+(pant.parentNode.clientWidth/720)+')';}
+window.addEventListener('resize',ajusta); ajusta();
+
+function paso(now){
+  var dt=Math.min(0.5,(now-prev)/1000)*E.vel; prev=now;
+  if(mantener) A.echar(2.6*dt+(Math.random()-0.5)*0.02);
+  if(E.moliendo&&now-E.moliendo>2600/E.vel){E.moliendo=0;E.molidoListo=true;pita(1000,80);}
+  if(E.paso==='extraccion'){
+    if(E.bomba||E.sStop!=null) E.tBomba+=dt;
+    E.tazaCafe=pesoActual();
+    var s=E.tBomba-PREINF;
+    if(s>0&&(curva.length===0||s-curva[curva.length-1][0]>0.25)) curva.push([s,E.tazaCafe]);
+    if(s<=0) curva=[];
+    if(!E.stopPitado&&E.tazaCafe>=objetivo()-E.margen){E.stopPitado=true;pita(1320,220);}
+    if(E.bomba&&s>60){A.bomba();}
+    if(E.sStop!=null&&s-E.sStop>3.6) terminaTiro();
+  }
+  var h=pantalla(); if(h!==ultPant){pant.innerHTML=h;ultPant=h;}
+  var k=cocina(); if(k!==ultCoc){coc.innerHTML=k;ultCoc=k;}
+  var sg=siguiente(); if(sg!==ultSig){elSig.innerHTML=sg;ultSig=sg;}
+  var bs=botones(), bk=JSON.stringify(bs);
+  if(bk!==ultBot){ elBot.innerHTML=bs.map(function(b){return '<button class="bt'+(b.s?' s':'')+'" data-acc="'+b.acc+'"'+(b.hold?' data-hold="1"':'')+(b.dis?' disabled':'')+'>'+b.txt+'</button>';}).join(''); ultBot=bk; }
+  document.getElementById('aj-temp').textContent=E.temp+' °C';
+  document.getElementById('aj-dial').textContent=coma(E.dial);
+  document.getElementById('aj-vel').textContent='×'+E.vel;
+  document.getElementById('aj-dot').textContent=E.dot?'Apagar':'Encender';
+  if(SIM.cambios!==ultCambios){ ultCambios=SIM.cambios; var w=document.getElementById('movil').contentWindow; if(w&&w.lee&&ultCambios>0&&!desdeMovil) w.lee(); desdeMovil=false; }
+}
+var desdeMovil=false;
+
+// Eventos
+pant.addEventListener('click',function(e){var el=e.target.closest('[data-a]');if(el) toca(el.getAttribute('data-a'));});
+elBot.addEventListener('pointerdown',function(e){var b=e.target.closest('[data-hold]');if(b&&!b.disabled){e.preventDefault();mantener=true;A.echar(0.3);}});
+['pointerup','pointerleave','pointercancel'].forEach(function(ev){elBot.addEventListener(ev,function(){mantener=null;});});
+elBot.addEventListener('click',function(e){var b=e.target.closest('[data-acc]');if(!b||b.disabled||b.dataset.hold)return;var acc=b.dataset.acc;
+  if(acc==='quitar') A.echar(-0.4); else A[acc]&&A[acc]();});
+coc.addEventListener('click',function(e){var g=e.target.closest('[data-cocina]');if(!g)return;
+  if(g.dataset.cocina==='bomba'){ if(E.paso==='lista'||E.paso==='extraccion') A.bomba(); else tostada('Primero hay que preparar el café'); }
+  if(g.dataset.cocina==='dot'){ E.dot=!E.dot; }});
+document.querySelector('.ajustes').addEventListener('click',function(e){var b=e.target.closest('[data-aj]');
+  if(e.target.id==='aj-dot'){E.dot=!E.dot;return;}
+  if(!b)return;var k=b.dataset.aj.split(':'),v=+k[1];
+  if(k[0]==='temp') E.temp=Math.max(86,Math.min(100,E.temp+v));
+  if(k[0]==='dial'){ if(E.paso==='extraccion'){tostada('Con el tiro en marcha, mejor no tocar el molino');return;} E.dial=Math.max(0,Math.min(40,E.dial+v)); }
+  if(k[0]==='vel'){var i=VELS.indexOf(E.vel)+v;E.vel=VELS[Math.max(0,Math.min(VELS.length-1,i))];}
+});
+setInterval(function(){paso(performance.now());},33);
+})();
+</script>
+</body>
+</html>

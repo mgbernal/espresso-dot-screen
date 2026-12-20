@@ -1,0 +1,48 @@
+# Web genérica de la placa (web_server v3): el contador de lavado. Los cafés y los tiros se llevan en /cafe.
+#
+# AVISO: sin contraseña. Cualquiera en la misma red Wi-Fi puede ver y cambiar el contador de lavado, los cafés y los tiros.
+# Si la red no es de confianza, añadir `auth:` (username/password) en el bloque web_server.
+web_server:
+  port: 80
+  version: 3
+  sorting_groups:
+    - id: g_lavado
+      name: "Lavado"
+      sorting_weight: 100
+
+number:
+  - platform: template
+    id: web_tiros
+    name: "Tiros desde el lavado"
+    update_interval: 10s
+    min_value: 0
+    max_value: 9999
+    step: 1
+    mode: box
+    web_server:
+      sorting_group_id: g_lavado
+      sorting_weight: 1
+    lambda: return (float) id(cafetera).flujo().tiros();
+    set_action:
+      - lambda: |-
+          id(cafetera).flujo().set_tiros((uint16_t) x);
+          id(cafetera).guardar();
+      - component.update: web_tiros
+  - platform: template
+    id: web_lavar_cada
+    name: "Lavar cada"
+    update_interval: 10s
+    min_value: 1
+    max_value: 999
+    step: 1
+    mode: box
+    unit_of_measurement: "tiros"
+    web_server:
+      sorting_group_id: g_lavado
+      sorting_weight: 2
+    lambda: return (float) id(cafetera).flujo().lavar_cada();
+    set_action:
+      - lambda: |-
+          id(cafetera).flujo().set_lavar_cada((uint16_t) x);
+          id(cafetera).guardar();
+      - component.update: web_lavar_cada

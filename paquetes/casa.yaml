@@ -1,0 +1,115 @@
+# Datos de solo lectura para Home Assistant (core/casa.h). Se publican al cambiar, no de continuo.
+# El historial completo lo recoge Home Assistant de /cafe/tiros.csv: carpeta casa/.
+interval:
+  - interval: 5s
+    then:
+      - if:
+          condition:
+            lambda: return id(cafetera).casa_cambio();
+          then:
+            - component.update: casa_cafe
+            - component.update: casa_dias
+            - component.update: casa_momento
+            - component.update: casa_hasta_lavado
+            - component.update: casa_num
+            - component.update: casa_tiro_cafe
+            - component.update: casa_taza
+            - component.update: casa_seg
+            - component.update: casa_ratio
+            - component.update: casa_molino
+            - component.update: casa_sabor
+            - component.update: casa_cambios
+
+sensor:
+  - platform: template
+    id: casa_dias
+    name: "Días desde el tueste"
+    icon: mdi:calendar
+    update_interval: never
+    accuracy_decimals: 0
+    unit_of_measurement: d
+    device_class: duration
+    state_class: measurement
+    lambda: return id(cafetera).casa().dias;
+  - platform: template
+    id: casa_hasta_lavado
+    name: "Tiros hasta el lavado"
+    icon: mdi:broom
+    update_interval: never
+    accuracy_decimals: 0
+    lambda: return id(cafetera).casa().hasta_lavado;
+  - platform: template
+    id: casa_num
+    name: "Último tiro: número"
+    icon: mdi:counter
+    update_interval: never
+    accuracy_decimals: 0
+    lambda: return id(cafetera).casa().num;
+  - platform: template
+    id: casa_taza
+    name: "Último tiro: taza"
+    icon: mdi:cup
+    update_interval: never
+    accuracy_decimals: 1
+    unit_of_measurement: g
+    device_class: weight
+    state_class: measurement
+    lambda: return id(cafetera).casa().taza;
+  - platform: template
+    id: casa_seg
+    name: "Último tiro: tiempo"
+    icon: mdi:timer-outline
+    update_interval: never
+    accuracy_decimals: 1
+    unit_of_measurement: s
+    device_class: duration
+    state_class: measurement
+    lambda: return id(cafetera).casa().seg;
+  - platform: template
+    id: casa_ratio
+    name: "Último tiro: ratio"
+    icon: mdi:scale-balance
+    update_interval: never
+    accuracy_decimals: 1
+    state_class: measurement
+    lambda: return id(cafetera).casa().ratio;
+  - platform: template
+    id: casa_cambios
+    name: "Cambios del cuaderno"
+    icon: mdi:notebook-edit-outline
+    update_interval: never
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    lambda: return id(cafetera).casa().cambios;
+
+text_sensor:
+  - platform: template
+    id: casa_cafe
+    name: "Café en uso"
+    icon: mdi:coffee
+    update_interval: never
+    lambda: return id(cafetera).casa().cafe;
+  - platform: template
+    id: casa_momento
+    name: "Momento del café"
+    icon: mdi:calendar-star
+    update_interval: never
+    lambda: return id(cafetera).casa().momento;
+  - platform: template
+    id: casa_tiro_cafe
+    name: "Último tiro: café"
+    icon: mdi:coffee-outline
+    update_interval: never
+    lambda: return id(cafetera).casa().tiro_cafe;
+  - platform: template
+    id: casa_molino
+    name: "Último tiro: molino"
+    icon: mdi:grain
+    update_interval: never
+    lambda: return id(cafetera).casa().molino;
+  - platform: template
+    id: casa_sabor
+    name: "Último tiro: sabor"
+    icon: mdi:emoticon-outline
+    update_interval: never
+    lambda: return id(cafetera).casa().sabor;

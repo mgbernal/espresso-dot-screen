@@ -1,0 +1,112 @@
+# Fuentes de la UI: Barlow Condensed 600 (Google Fonts). Los ids f<px> los pasa el componente espresso a la UI.
+#  - f36..f88: texto con los glifos españoles completos (ñ á é í ó ú ü ¿ ¡ · – ° ‹ › ×)
+#  - f104, f116: letras y cifras, para títulos grandes ("En la diana", "Café guardado")
+#  - f80..f320: solo cifras y unidades (0-9 , . - – : + g s ° C); f300 añade "STOP"
+# bpp: 4 en todas (antialias de 16 niveles; con el 1 por defecto los bordes salen dentados).
+# Sin $ { } " \ en los glifos (los usa el YAML). El menos y el más de los botones se dibujan con barras.
+font:
+  - id: f36
+    file: &bc {type: gfonts, family: Barlow Condensed, weight: 600}
+    size: 36
+    bpp: 4
+    glyphs: &g_txt " !%&'()*+,-./0123456789:;=?ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyzñÑáéíóúüÁÉÍÓÚÜ¿¡·–°‹›×"
+  - id: f38
+    file: *bc
+    size: 38
+    bpp: 4
+    glyphs: *g_txt
+  - id: f40
+    file: *bc
+    size: 40
+    bpp: 4
+    glyphs: *g_txt
+  - id: f44
+    file: *bc
+    size: 44
+    bpp: 4
+    glyphs: *g_txt
+  - id: f48
+    file: *bc
+    size: 48
+    bpp: 4
+    glyphs: *g_txt
+  - id: f52
+    file: *bc
+    size: 52
+    bpp: 4
+    glyphs: *g_txt
+  - id: f56
+    file: *bc
+    size: 56
+    bpp: 4
+    glyphs: *g_txt
+  - id: f62
+    file: *bc
+    size: 62
+    bpp: 4
+    glyphs: *g_txt
+  - id: f64
+    file: *bc
+    size: 64
+    bpp: 4
+    glyphs: *g_txt
+  - id: f72
+    file: *bc
+    size: 72
+    bpp: 4
+    glyphs: *g_txt
+  - id: f76
+    file: *bc
+    size: 76
+    bpp: 4
+    glyphs: *g_txt
+  - id: f88
+    file: *bc
+    size: 88
+    bpp: 4
+    glyphs: *g_txt
+  - id: f104
+    file: *bc
+    size: 104
+    bpp: 4
+    glyphs: &g_let " ,.:-–0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzñÑáéíóúüÁÉÍÓÚÜ¿¡·°"
+  - id: f116
+    file: *bc
+    size: 116
+    bpp: 4
+    glyphs: *g_let
+  - id: f80
+    file: *bc
+    size: 80
+    bpp: 4
+    glyphs: &g_cif "0123456789,.-–:+ gs°C"
+  - id: f120
+    file: *bc
+    size: 120
+    bpp: 4
+    glyphs: *g_cif
+  - id: f184
+    file: *bc
+    size: 184
+    bpp: 4
+    glyphs: *g_cif
+  - id: f208
+    file: *bc
+    size: 208
+    bpp: 4
+    glyphs: *g_cif
+  - id: f260
+    file: *bc
+    size: 260
+    bpp: 4
+    glyphs: *g_cif
+  - id: f300
+    file: *bc
+    size: 300
+    bpp: 4
+    glyphs: "0123456789,.-–:+ gs°CSTOP"
+  - id: f320
+    file: *bc
+    size: 320
+    bpp: 4
+    glyphs: *g_cif

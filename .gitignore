@@ -1,0 +1,17 @@
+# Compilación de ESPHome
+.esphome/
+build-*/
+/firmware/
+__pycache__/
+*.pyc
+venv/
+.venv*/
+
+# Secretos: nunca subir
+secrets.yaml
+
+# Ficheros locales
+.claude/
+c6-*.bin
+.DS_Store
+Thumbs.db

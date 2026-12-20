@@ -1,0 +1,245 @@
+# Prueba de concepto: Waveshare ESP32-P4-WIFI6-Touch-LCD-4B (86 box) <-BLE-> Timemore Black Mirror Dot
+substitutions:
+  # Chip P4 anterior a v3 ("chip revision: v1.x") = "true"; v3.x = "false". Son firmwares incompatibles.
+  P4_PRE_V3: "true"
+
+esphome:
+  name: timemore-poc
+  friendly_name: Timemore PoC
+  min_version: 2026.9.1
+
+esp32:
+  variant: esp32p4
+  flash_size: 32MB
+  cpu_frequency: 360MHz
+  engineering_sample: ${P4_PRE_V3}
+  watchdog_timeout: 20s
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      CONFIG_NVS_ALLOCATE_CACHE_IN_SPIRAM: y  # el índice de 500 tiros no cabe en la RAM interna
+      # malloc() solo usaba la RAM interna, y ESP-Hosted aborta si no puede copiar un paquete Wi-Fi. Así lo que pase de
+      # 512 bytes va a la PSRAM, y lo demás también si la interna se llena.
+      CONFIG_SPIRAM_USE_CAPS_ALLOC: n
+      CONFIG_SPIRAM_USE_MALLOC: y
+      CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL: "512"
+    advanced:
+      enable_idf_experimental_features: true
+      compiler_optimization: PERF  # LVGL dibuja con la CPU: -O2 en vez de -Os
+
+psram:
+  mode: hex
+  speed: 200MHz
+
+# El P4 no tiene radio: Wi-Fi y Bluetooth van por el ESP32-C6
+esp32_hosted:
+  variant: ESP32C6
+  active_high: true
+  reset_pin: GPIO54
+  cmd_pin: GPIO19
+  clk_pin: GPIO18
+  d0_pin: GPIO14
+  d1_pin: GPIO15
+  d2_pin: GPIO16
+  d3_pin: GPIO17
+
+packages:
+  audio: !include paquetes/audio.yaml
+  casa: !include paquetes/casa.yaml
+  fuentes: !include paquetes/fuentes.yaml
+  web: !include paquetes/web.yaml
+
+logger:
+  hardware_uart: UART0
+
+# Sin credenciales en el firmware: se configura por USB (Improv) o desde el AP "timemore-poc".
+# Sin Wi-Fi tampoco se reinicia: la prueba BLE funciona igualmente.
+wifi:
+  reboot_timeout: 0s
+  # Enchufada a la corriente: el ahorro solo duplicaba la espera y perdía más paquetes (medido: 10 % con él, 5 % sin él)
+  power_save_mode: none
+  ap:
+    ssid: timemore-poc
+captive_portal:
+improv_serial:
+api:
+  reboot_timeout: 0s
+ota:
+  - platform: esphome
+
+external_components:
+  - source:
+      type: local
+      path: components
+
+esp32_ble:
+  io_capability: none
+  auth_req_mode: sc_bond
+
+esp32_ble_tracker:
+  scan_parameters:
+    active: false
+
+ble_client:
+  - id: dot_client
+    mac_address: 00:00:00:00:00:00   # timemore_dot pone la dirección real al encontrar la báscula
+
+timemore_dot:
+  id: dot
+  ble_client_id: dot_client
+  status:
+    name: Estado
+  weight:
+    id: weight
+    internal: true
+  flow:
+    id: flow
+    internal: true
+  timer:
+    id: timer
+    internal: true
+  battery:
+    name: Batería
+
+# Los datos llegan a 10 Hz; a Home Assistant y al log va uno por segundo. Allí nace desactivado: llenaría su base de datos.
+sensor:
+  - platform: copy
+    source_id: weight
+    name: Peso
+    disabled_by_default: true
+    filters:
+      - throttle: 1s
+
+button:
+  - platform: template
+    name: Tara
+    id: btn_tare
+    on_press:
+      - lambda: id(dot).tare();
+
+# --- Pantalla ---
+esp_ldo:
+  - channel: 3
+    voltage: 2.5V
+
+i2c:
+  sda: GPIO7
+  scl: GPIO8
+  frequency: 400kHz
+
+output:
+  - platform: ledc
+    id: backlight_pwm
+    pin: GPIO26
+    frequency: 200Hz
+    inverted: true
+    max_power: 0.8
+
+light:
+  - platform: monochromatic
+    id: backlight
+    internal: true
+    output: backlight_pwm
+    restore_mode: ALWAYS_ON
+
+display:
+  - platform: mipi_dsi
+    id: panel
+    model: WAVESHARE-P4-86-PANEL   # ST7703; los lotes nuevos llevan JD9365 (pantalla negra con este modelo)
+    enable_pin: GPIO33
+    update_interval: never
+    auto_clear_enabled: false
+
+touchscreen:
+  - platform: gt911
+    display: panel
+    reset_pin: GPIO23
+    update_interval: 20ms
+
+# La hora de red da los días desde el tueste de cada café (sin Wi-Fi queda sin hora y sigue funcionando)
+time:
+  - platform: sntp
+    id: reloj
+    timezone: Europe/Madrid
+
+# Lógica del espresso, UI en C++ sobre LVGL y preferencias (components/espresso)
+espresso:
+  id: cafetera
+  dot: dot
+  reloj: reloj
+  altavoz: altavoz
+  panel: panel
+  luz: backlight_pwm  # la apaga tras un rato sin uso; al arrancar la enciende light.backlight
+  fuentes:
+    f36: f36
+    f38: f38
+    f40: f40
+    f44: f44
+    f48: f48
+    f52: f52
+    f56: f56
+    f62: f62
+    f64: f64
+    f72: f72
+    f76: f76
+    f88: f88
+    f104: f104
+    f116: f116
+    f80: f80
+    f120: f120
+    f184: f184
+    f208: f208
+    f260: f260
+    f300: f300
+    f320: f320
+
+# La UI la dibuja components/espresso/ui sobre la pantalla activa (página «base», vacía).
+# La página oculta «piezas» solo existe para que ESPHome compile en LVGL cada tipo de widget que usa la UI
+# (LV_USE_*, y el layout flex): obj, label, button, line, arc, bar, slider y qrcode. No se muestra nunca.
+lvgl:
+  displays: panel
+  # Un búfer pequeño cabe en la RAM interna; el de pantalla completa va a la PSRAM, mucho más lenta para mezclar píxeles
+  buffer_size: 6%
+  bg_color: 0x101014
+  pages:
+    - id: base
+      bg_color: 0x101014
+      widgets:
+        - obj:
+            width: 1
+            height: 1
+            bg_opa: TRANSP
+            border_width: 0
+    - id: piezas
+      skip: true
+      widgets:
+        - obj:
+            width: 10
+            height: 10
+            layout: horizontal
+            widgets:
+              - obj:
+                  width: 5
+                  height: 5
+        - label:
+            text: "x"
+            text_font: f36
+        - button:
+            width: 10
+            height: 10
+        - line:
+            points:
+              - 0, 0
+              - 10, 10
+        - arc:
+            width: 10
+            height: 10
+        - bar:
+            width: 10
+            height: 10
+        - slider:
+            width: 10
+            height: 10
+        - qrcode:
+            size: 100
+            text: "x"

@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El espresso, al gramo · Timemore Dot</title>
+<meta name="description" content="Pantalla táctil para la báscula Timemore Dot que va indicando cada paso del espresso y avisa de cuándo cortar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<script type="module" src="https://unpkg.com/esp-web-tools@10.5.2/dist/web/install-button.js?module"></script>
+<style>
+  :root{
+    --tostado:#14100D; --tostado2:#1C1612; --tostado3:#2A211B; --linea:#3A2E25;
+    --crema:#D09A5B; --crema2:#E8C08A; --leche:#F4EBDF; --texto:#D9CCBE; --suave:#A3958A;
+    --grano:#C8E06A; --bebida:#FFB23E; --molido:#7CC7FF;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--tostado);color:var(--texto);font:18px/1.65 Barlow,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  h1,h2,h3{font-family:Fraunces,Georgia,serif;color:var(--leche);font-weight:600;line-height:1.08;margin:0 0 .45em;letter-spacing:-.01em}
+  h1{font-size:clamp(44px,6.4vw,80px)}
+  h2{font-size:clamp(32px,4.2vw,50px)}
+  h3{font-size:24px}
+  a{color:var(--crema2)}
+  .ancho{max-width:1120px;margin:0 auto;padding:0 24px}
+  .eti{font:600 15px Barlow,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--crema)}
+  section{padding:88px 0}
+  .borde{border-top:1px solid var(--linea)}
+  .lead{font-size:21px;max-width:620px;color:var(--texto)}
+  .boton{display:inline-block;padding:15px 26px;border-radius:999px;font:600 18px Barlow,sans-serif;text-decoration:none;border:0;cursor:pointer;transition:transform .2s,background .2s}
+  .boton:hover{transform:translateY(-1px)}
+  .crema{background:var(--crema);color:#1A120C}
+  .hueco{background:transparent;color:var(--leche);box-shadow:inset 0 0 0 1.5px var(--linea)}
+  .botones{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}
+
+  /* Portada */
+  header{position:relative;overflow:hidden;padding:72px 0 96px;
+    background:radial-gradient(1200px 600px at 78% 40%,#3A2616 0%,rgba(20,16,13,0) 60%),var(--tostado)}
+  .heroe{display:grid;gap:56px;grid-template-columns:1.05fr 1fr;align-items:center}
+  @media (max-width:900px){.heroe{grid-template-columns:1fr}}
+  .cifras{display:flex;gap:36px;flex-wrap:wrap;margin-top:40px}
+  .cifras b{display:block;font:600 42px "Barlow Condensed";color:var(--leche);line-height:1}
+  .cifras span{font-size:15px;color:var(--suave)}
+
+  /* El aparato */
+  .aparato{position:relative;width:100%;max-width:500px;margin:0 auto;aspect-ratio:1;border-radius:7%;
+    background:linear-gradient(145deg,#2c2c30 0%,#141416 55%,#0b0b0c 100%);
+    box-shadow:0 60px 90px -30px rgba(0,0,0,.85),0 0 0 1px #3b3b40 inset,0 2px 0 #4a4a50 inset;padding:9.5%}
+  .aparato::after{content:"";position:absolute;inset:9.5%;border-radius:1.6%;pointer-events:none;
+    background:linear-gradient(125deg,rgba(255,255,255,.10) 0%,rgba(255,255,255,.02) 28%,rgba(255,255,255,0) 45%)}
+  .cristal{position:relative;width:100%;height:100%;border-radius:1.6%;overflow:hidden;background:#000;box-shadow:0 0 0 2px #000}
+  .lienzo{position:absolute;left:0;top:0;width:720px;height:720px;transform-origin:0 0;background:#101014;color:#fff;
+    font-family:"Barlow Condensed",sans-serif;font-weight:600;font-variant-numeric:tabular-nums;overflow:hidden}
+  .lienzo *{box-sizing:content-box}
+  .sombra{position:absolute;left:12%;right:12%;bottom:-7%;height:9%;background:radial-gradient(closest-side,rgba(0,0,0,.6),transparent);filter:blur(6px);z-index:-1}
+
+  /* Demo */
+  .demo{display:grid;gap:56px;grid-template-columns:minmax(280px,500px) 1fr;align-items:center}
+  @media (max-width:900px){.demo{grid-template-columns:1fr}}
+  .pasos{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+  .pasos li{display:grid;grid-template-columns:44px 1fr;gap:14px;padding:14px 16px;border-radius:16px;cursor:pointer;transition:background .3s,opacity .3s;opacity:.55}
+  .pasos li:hover{opacity:.85}
+  .pasos li.ahora{background:var(--tostado2);opacity:1;box-shadow:inset 0 0 0 1px var(--linea)}
+  .pasos .num{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:600 22px "Barlow Condensed";background:var(--tostado3);color:var(--crema2)}
+  .pasos li.ahora .num{background:var(--crema);color:#1A120C}
+  .pasos b{color:var(--leche);font-weight:600}
+  .pasos p{margin:2px 0 0;color:var(--suave);font-size:16.5px;line-height:1.5}
+  .mandos{display:flex;gap:10px;justify-content:center;margin-top:34px}
+  .mandos .boton{padding:10px 18px;font-size:15px}
+
+  /* Tarjetas */
+  .rejilla{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));margin-top:36px}
+  .tarjeta{background:var(--tostado2);border:1px solid var(--linea);border-radius:22px;padding:26px}
+  .tarjeta p{margin:0;color:var(--suave)}
+  .tarjeta .ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--tostado3);margin-bottom:16px}
+  .tarjeta h3{font-size:23px}
+
+  /* Equipo */
+  .equipo{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:36px}
+  .pieza{border-top:1px solid var(--linea);padding-top:18px}
+  .pieza small{font:600 13px Barlow;letter-spacing:.14em;text-transform:uppercase;color:var(--crema)}
+  .pieza h3{margin:.3em 0 .2em;font-size:22px}
+  .pieza p{margin:0;color:var(--suave);font-size:16.5px}
+
+  /* Cita */
+  .cita{font-family:Fraunces,serif;font-size:clamp(26px,3.2vw,38px);line-height:1.3;color:var(--leche);max-width:860px;font-weight:400}
+  .cita em{color:var(--crema2);font-style:italic}
+
+  /* Instalar */
+  .instalar{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin:30px 0}
+  .instalar .tarjeta{display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+  esp-web-install-button button[slot=activate]{all:unset;cursor:pointer;display:inline-block;padding:14px 26px;border-radius:999px;font:600 18px Barlow,sans-serif;background:var(--crema);color:#1A120C}
+  .nota{border-left:3px solid var(--crema);padding:6px 0 6px 18px;color:var(--texto);max-width:760px}
+  .aviso{display:block;color:#FF9C8A;font-size:16px}
+  ol.simple{padding-left:22px;color:var(--texto)} ol.simple li{margin:6px 0}
+
+  details{border-top:1px solid var(--linea);padding:18px 0}
+  details:last-of-type{border-bottom:1px solid var(--linea)}
+  summary{cursor:pointer;font:600 22px Fraunces,serif;color:var(--leche);list-style:none;display:flex;justify-content:space-between;gap:20px}
+  summary::after{content:"+";color:var(--crema);font-family:Barlow}
+  details[open] summary::after{content:"–"}
+  details p{margin:10px 0 0;color:var(--suave);max-width:820px}
+  footer{padding:48px 0 64px;color:var(--suave);font-size:15px;border-top:1px solid var(--linea)}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="ancho heroe">
+    <div>
+      <div class="eti">Proyecto casero · ESPHome</div>
+      <h1>El espresso, al <em style="color:var(--crema2);font-style:italic">gramo</em></h1>
+      <p class="lead">Es una pantalla táctil pequeña que se coloca al lado de la cafetera y lee la báscula Timemore
+        Dot por Bluetooth. Va indicando cada paso del espresso: cuánto grano echar, cuándo poner la taza, cuándo cortar
+        y qué tocar en el siguiente si el café no ha salido como se esperaba.</p>
+      <div class="botones">
+        <a class="boton crema" href="#demo">Ver cómo funciona</a>
+        <a class="boton hueco" href="simulador/">Probar el simulador</a>
+        <a class="boton hueco" href="#instalar">Instalar</a>
+      </div>
+    </div>
+    <div style="position:relative">
+      <div class="aparato" id="aparato-portada"><div class="cristal"><div class="lienzo" data-escena="4" data-t="6900"></div></div></div>
+      <div class="sombra"></div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section id="demo" class="borde">
+  <div class="ancho">
+    <div class="eti">Demo</div>
+    <h2>Un café de principio a fin</h2>
+    <p class="lead" style="margin-bottom:44px">Son las pantallas tal y como salen en el aparato. Los datos son de un tiro de ejemplo; se puede pulsar en cualquier paso para ir directamente a él.</p>
+    <div class="demo">
+      <div>
+        <div style="position:relative">
+          <div class="aparato"><div class="cristal"><div class="lienzo" id="lienzo-demo"></div></div></div>
+          <div class="sombra"></div>
+        </div>
+        <div class="mandos">
+          <button class="boton hueco" id="d-pausa" type="button">Pausa</button>
+          <button class="boton hueco" id="d-otra" type="button">Desde el principio</button>
+        </div>
+        <p style="margin-top:22px"><a class="boton crema" href="simulador/">Hacer un café en el simulador</a></p>
+        <p style="margin-top:10px;max-width:420px;opacity:.85">Con la pantalla, el móvil y una cafetera de espresso dibujada al lado. Se toca todo: el molino, la báscula, la bomba.</p>
+      </div>
+      <ol class="pasos" id="d-pasos">
+        <li data-p="0"><span class="num">1</span><div><b>Receta</b><p>Aparece el café que se está usando, los días que lleva tostado, la dosis y la proporción. Al poner el vasito del molino sobre la báscula, arranca solo.</p></div></li>
+        <li data-p="1"><span class="num">2</span><div><b>Grano</b><p>Se echa café hasta que pone «En su punto». Luego se quita el vasito y se muele.</p></div></li>
+        <li data-p="2"><span class="num">3</span><div><b>Molido</b><p>Se vuelve a pesar. Así se ve cuánto ha entrado y cuánto se ha quedado dentro del molino.</p></div></li>
+        <li data-p="3"><span class="num">4</span><div><b>Taza</b><p>Toca repartir, prensar y purgar. Al poner la taza, la báscula se tara sola y ya se puede arrancar la máquina.</p></div></li>
+        <li data-p="4"><span class="num">5</span><div><b>Extracción</b><p>Gramos y segundos en grande y la curva del tiro. La franja gris es el tiempo buscado. Un poco antes de llegar al peso sale el STOP para cortar.</p></div></li>
+        <li data-p="5"><span class="num">6</span><div><b>Resultado</b><p>Dice si ha salido en tiempo, rápido o lento. Se marca si estaba ácido, rico o amargo y propone qué cambiar para el siguiente.</p></div></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="borde">
+  <div class="ancho">
+    <p class="cita">No manda sobre la cafetera ni sobre el molino. Se usan igual que siempre; la pantalla <em>solo avisa</em> de cuándo.</p>
+  </div>
+</section>
+
+<section id="que-hace" class="borde">
+  <div class="ancho">
+    <div class="eti">Qué hace</div>
+    <h2>Más allá de pesar</h2>
+    <div class="rejilla">
+      <div class="tarjeta"><div class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E8C08A" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>Avisa de cuándo cortar</h3><p>El tiempo cuenta desde la primera gota. Como después de cortar siempre caen unas gotas, avisa algo antes, y ese margen lo va ajustando tiro a tiro.</p></div>
+      <div class="tarjeta"><div class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E8C08A" stroke-width="2" stroke-linecap="round"><path d="M4 18c4-1 6-12 16-12"/><path d="M4 21h16"/></svg></div><h3>Curva del tiro</h3><p>Peso y caudal en directo, para ver si el café corre demasiado deprisa o se atasca.</p></div>
+      <div class="tarjeta"><div class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E8C08A" stroke-width="2" stroke-linecap="round"><ellipse cx="12" cy="12" rx="6" ry="9" transform="rotate(30 12 12)"/><path d="M9 6c3 3 3 9 6 12"/></svg></div><h3>Una receta por café</h3><p>Guarda dosis, proporción, molienda y fecha de tueste de cada paquete. Avisa cuando está en su mejor momento y cuando empieza a pasarse.</p></div>
+      <div class="tarjeta"><div class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E8C08A" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M12 5v14"/><circle cx="12" cy="12" r="9"/></svg></div><h3>Consejo según el sabor</h3><p>Con lo que se marca al probarlo y los datos del tiro, propone afinar más o menos la molienda, o tocar la proporción.</p></div>
+      <div class="tarjeta"><div class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E8C08A" stroke-width="2" stroke-linecap="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="5"/></svg></div><h3>Ayuda con el molino</h3><p>Se calibra una vez el dial y, a partir de ahí, indica cuántas marcas mover.</p></div>
+      <div class="tarjeta"><div class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E8C08A" stroke-width="2" stroke-linecap="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></div><h3>Historial en el móvil</h3><p>Todos los cafés y tiros se pueden ver y corregir desde el móvil escaneando el código QR de la pantalla.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="equipo" class="borde">
+  <div class="ancho">
+    <div class="eti">Material</div>
+    <h2>Qué hace falta</h2>
+    <div class="equipo">
+      <div class="pieza"><small>La pantalla</small><h3>Waveshare ESP32-P4 de 4"</h3><p>Táctil y cuadrada, del tamaño de una caja de enchufe. Lleva altavoz para los pitidos. <a href="https://www.waveshare.com/wiki/ESP32-P4-WIFI6-Touch-LCD-4B">Modelo exacto</a>.</p></div>
+      <div class="pieza"><small>La báscula</small><h3>Timemore Black Mirror Dot</h3><p>Se conecta sola por Bluetooth. Conviene tener cerrada su app del móvil.</p></div>
+      <div class="pieza"><small>La cafetera</small><h3>Cualquiera de espresso</h3><p>Vale cualquiera. Se usa igual que siempre.</p></div>
+      <div class="pieza"><small>El molino</small><h3>Cualquiera con dial</h3><p>Mejor si tiene números en el dial, para los consejos de molienda. Probado con un Eureka Mignon Zero.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="instalar" class="borde">
+  <div class="ancho">
+    <div class="eti">Instalación</div>
+    <h2>Se instala desde el navegador</h2>
+    <p class="lead">Hace falta un ordenador con Chrome o Edge y un cable USB-C. No hay que instalar ningún programa.</p>
+    <div class="instalar">
+      <div class="tarjeta">
+        <h3>Versión pre-v3</h3>
+        <p>Para las primeras placas que se vendieron. Si no se sabe cuál es, mejor empezar por esta.</p>
+        <esp-web-install-button manifest="manifest-pre-v3.json">
+          <button slot="activate">Instalar</button>
+          <span slot="unsupported" class="aviso">Este navegador no puede instalar por USB. Hace falta Chrome o Edge en un ordenador.</span>
+          <span slot="not-allowed" class="aviso">La instalación solo funciona con la página abierta por https.</span>
+        </esp-web-install-button>
+      </div>
+      <div class="tarjeta">
+        <h3>Versión v3</h3>
+        <p>Para las placas más nuevas. Si con la otra la pantalla se reinicia una y otra vez, es esta.</p>
+        <esp-web-install-button manifest="manifest-v3.json">
+          <button slot="activate">Instalar</button>
+          <span slot="unsupported" class="aviso">Este navegador no puede instalar por USB. Hace falta Chrome o Edge en un ordenador.</span>
+          <span slot="not-allowed" class="aviso">La instalación solo funciona con la página abierta por https.</span>
+        </esp-web-install-button>
+      </div>
+    </div>
+    <ol class="simple">
+      <li>Conectar la pantalla al ordenador, pulsar «Instalar» y elegirla en la lista. Tarda un par de minutos; no hay que desenchufar el cable.</li>
+      <li>Al acabar pide la Wi-Fi de casa. Se puede saltar: para hacer café no hace falta.</li>
+      <li>Encender la Dot al lado. A los pocos segundos aparece la pantalla de la receta.</li>
+    </ol>
+    <p class="nota">Si se instala la versión que no es, no pasa nada: se pone la otra encima.</p>
+  </div>
+</section>
+
+<section id="preguntas" class="borde">
+  <div class="ancho">
+    <div class="eti">Preguntas</div>
+    <h2>Preguntas frecuentes</h2>
+    <details><summary>¿Controla la cafetera o el molino?</summary><p>No. Se encienden y se apagan a mano, como siempre. La pantalla solo mira la báscula y avisa.</p></details>
+    <details><summary>¿Sirve con otra báscula?</summary><p>Por ahora solo con la Timemore Black Mirror Dot.</p></details>
+    <details><summary>¿Necesita Wi-Fi?</summary><p>Para hacer café, no. Solo se usa para ver el historial en el móvil, saber la fecha (y así contar los días desde el tueste) y, quien lo tenga, para Home Assistant.</p></details>
+    <details><summary>¿Cómo sabe cuándo hay que cortar?</summary><p>Mira cuánto falta para el peso de la receta y a qué ritmo está cayendo el café. Avisa un poco antes porque, al cortar, siempre caen unas gotas más; cuántas, lo va aprendiendo de los tiros anteriores.</p></details>
+    <details><summary>¿Y si la báscula no aparece?</summary><p>Lo más habitual es que esté conectada a la app del móvil: hay que cerrarla. Después, apagar y encender la Dot y acercarla.</p></details>
+    <details><summary>¿Se puede modificar?</summary><p>Sí, el código está abierto. Las instrucciones para compilarlo están en el <a id="enlace-readme" href="../README.md">repositorio</a>.</p></details>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="ancho">Proyecto personal hecho con <a href="https://esphome.io">ESPHome</a>. Instalador: <a href="https://esphome.github.io/esp-web-tools/">ESP Web Tools</a>. · <a id="enlace-repo" href="../">Código fuente</a></div>
+</footer>
+
+<script>
+(function(){
+  // Enlaces al repositorio en GitHub Pages (usuario.github.io/repo/)
+  var h=location.hostname,p=location.pathname.split('/').filter(Boolean);
+  if(h.endsWith('.github.io')){var r='https://github.com/'+h.split('.')[0]+'/'+(p[0]||'');
+    document.getElementById('enlace-repo').href=r;document.getElementById('enlace-readme').href=r+'#readme';}
+
+  // ---------- Pantallas (720×720, copiadas del diseño del firmware) ----------
+  var C={fondo:'#101014',sup:'#2A2A31',t2:'#D5D5DC',t3:'#A9A9B3',grano:'#C8E06A',bebida:'#FFB23E',molido:'#7CC7FF'};
+  var DUR=[4200,5200,4600,4400,10800,6400];
+  var coma=function(x,d){return x.toFixed(d==null?1:d).replace('.',',');};
+  var suave=function(f){f=Math.max(0,Math.min(1,f));return 1-Math.pow(1-f,3);};
+  var X=function(s){return 40+s/36*640;};               // tiempo → x
+  var Y=function(g){return 600-g/36*420;};               // gramos → y (36 g = línea de taza)
+  function pesoTiro(s){ if(s<0) return 0; return Math.min(36.2, 1.45*s - 2.9*(1-Math.exp(-s/2))); }
+  var PREINF=5, CORTE=25.4, DMIN=24, DMAX=30;            // segundos desde la 1.ª gota
+  var abs=function(st,html){return '<div style="position:absolute;'+st+'">'+html+'</div>';};
+  var boton=function(st,txt,fondo,color,tam){return abs('height:92px;border-radius:16px;display:flex;align-items:center;justify-content:center;background:'+(fondo||C.sup)+';color:'+(color||'#fff')+';font-size:'+(tam||40)+'px;'+st,txt);};
+  var flecha='<svg width="56" height="56" viewBox="0 0 56 56" style="position:absolute;left:36px;top:24px" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M34 14 L20 28 L34 42"/></svg>';
+
+  function receta(t){
+    var g=t>3200?Math.min(1,(t-3200)/500):0;
+    return abs('left:40px;top:16px;right:40px;height:92px',
+        abs('left:0;top:4px;font-size:44px;line-height:1','Etiopía Guji ›')+
+        abs('left:0;top:56px;font-size:36px;line-height:1;color:'+C.grano,'12 días · en su punto'))+
+      boton('right:154px;top:16px;width:92px','<svg width="52" height="52" viewBox="0 0 52 52" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20 H15 L26 10 V42 L15 32 H6 Z" fill="#fff"/><path d="M33 20 Q38 26 33 32"/><path d="M39 13 Q50 26 39 39"/></svg>')+
+      boton('right:40px;top:16px;width:100px','Molino',null,null,38)+
+      abs('left:40px;top:150px;width:112px;height:112px;border-radius:56px;background:'+C.sup+';font:500 80px/112px \'Barlow Condensed\';text-align:center','−')+
+      abs('left:568px;top:150px;width:112px;height:112px;border-radius:56px;background:'+C.sup+';font:500 80px/112px \'Barlow Condensed\';text-align:center','+')+
+      abs('left:160px;right:160px;top:128px;text-align:center;color:'+C.grano,'<span style="font-size:184px;line-height:1;letter-spacing:-4px">18,0</span><span style="font-size:56px">g</span>')+
+      abs('left:40px;right:40px;top:300px;height:92px;border-radius:16px;overflow:hidden;display:flex;font-size:38px',
+        '<div style="width:33%;background:'+C.grano+';color:#101014;display:flex;align-items:center;justify-content:center">18,0 g</div><div style="flex:1;background:'+C.bebida+';color:#101014;display:flex;align-items:center;justify-content:center">1:2,0 · 36 g en taza</div>')+
+      boton('left:40px;top:410px;width:92px','−',null,null,60)+
+      abs('left:144px;top:448px;width:432px;height:16px;border-radius:8px;background:#4A4A54','')+
+      abs('left:'+(144+0.5*376)+'px;top:428px;width:56px;height:56px;border-radius:28px;background:'+C.bebida,'')+
+      boton('left:588px;top:410px;width:92px','+',null,null,60)+
+      ['1:1,5','1:2','1:2,5','1:3'].map(function(r,i){var on=i===1;return boton('left:'+(144+i*112)+'px;top:512px;width:86px',r,on?'#fff':C.sup,on?'#101014':'#fff',36);}).join('')+
+      boton('left:40px;top:604px;width:200px','Moler ya',null,null,42)+
+      boton('left:256px;top:604px;width:424px','Pesar el grano','#fff','#101014',44)+
+      (g?abs('inset:0;background:rgba(200,224,106,'+(0.22*g)+')',''):'');
+  }
+
+  function montonSVG(f,tipo){ // montón de café que crece desde abajo
+    var top=690-f*300, w=f*320;
+    var d='M'+(360-w-120)+' 720 Q'+(360-w/2)+' '+(top+40)+' 360 '+top+' Q'+(360+w/2)+' '+(top+40)+' '+(360+w+120)+' 720 Z';
+    var pat=tipo==='grano'
+      ?'<pattern id="pg" width="46" height="34" patternUnits="userSpaceOnUse"><rect width="46" height="34" fill="#4A2814"/><ellipse cx="14" cy="12" rx="12" ry="8" fill="#6B3E1F" transform="rotate(-20 14 12)"/><path d="M5 15 Q14 10 23 9" stroke="#23140B" stroke-width="3" fill="none"/><ellipse cx="36" cy="26" rx="11" ry="7" fill="#5A3319" transform="rotate(25 36 26)"/><path d="M27 23 Q36 28 45 29" stroke="#23140B" stroke-width="3" fill="none"/></pattern>'
+      :'<pattern id="pg" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#3E2412"/><circle cx="3" cy="4" r="2" fill="#5A3319"/><circle cx="9" cy="9" r="1.6" fill="#6B3E1F"/></pattern>';
+    return '<svg width="720" height="720" style="position:absolute;left:0;top:0"><defs>'+pat+'</defs><path d="'+d+'" fill="url(#pg)"/></svg>';
+  }
+  function pesaje(t,tipo){
+    var obj=18.0, fin=tipo==='grano'?18.0:17.8, col=tipo==='grano'?C.grano:C.molido;
+    var f=suave(t/(tipo==='grano'?3400:2400)), g=fin*f, listo=f>=1;
+    var estado=tipo==='grano'?(listo?'En su punto':'Faltan '+coma(obj-g)+' g'):(listo?'Entraron 17,8 g':'Pesando lo molido…');
+    var pista=tipo==='grano'?'Retíralo para seguir':'0,2 g se quedan en el molino';
+    var aguja=40+Math.min(440,(g/obj)*220);
+    return montonSVG(g/obj,tipo)+
+      flecha+abs('left:112px;top:32px;font-size:40px;line-height:1',tipo==='grano'?'Café en grano':'Café molido')+
+      abs('left:40px;right:40px;top:142px;text-align:right;font-size:36px;line-height:1;color:'+col,'Objetivo 18,0 g')+
+      abs('left:0;right:0;top:188px;height:4px;background:'+col,'')+
+      abs('left:40px;top:124px;width:440px;height:24px;border-radius:12px;background:'+C.sup,'')+
+      abs('left:216px;top:124px;width:88px;height:24px;background:'+col,'')+
+      abs('left:'+aguja+'px;top:108px;width:10px;height:56px;border-radius:5px;background:#fff','')+
+      abs('left:0;right:0;top:232px;text-align:center;text-shadow:0 2px 16px rgba(0,0,0,.7)','<span style="font-size:300px;line-height:.82;letter-spacing:-6px">'+coma(g)+'</span><span style="font-size:80px">g</span>')+
+      abs('left:0;right:0;top:522px;text-align:center;font-size:48px;line-height:1;text-shadow:0 2px 16px rgba(0,0,0,.8)',estado)+
+      abs('left:0;right:0;top:626px;text-align:center;font-size:40px;line-height:1;text-shadow:0 2px 16px rgba(0,0,0,.8);transition:opacity .4s;opacity:'+(listo?1:0),pista);
+  }
+
+  function taza(t){
+    var baja=suave((t-1000)/700), puesta=t>1700, marca=suave((t-1900)/600);
+    var dy=-140*(1-baja);
+    return abs('left:40px;right:40px;top:116px;text-align:center;font-size:76px;line-height:1',puesta?'Lista':'Pon la taza')+
+      abs('left:40px;right:40px;top:204px;text-align:center;font-size:36px;line-height:1;color:'+C.t2,puesta?'Arranca la cafetera':'Antes: reparte, prensa y purga el grupo')+
+      '<svg width="640" height="400" viewBox="0 0 640 400" style="position:absolute;left:40px;top:224px;overflow:visible">'+
+      '<rect x="0" y="340" width="640" height="48" rx="16" fill="#2A2A31"/>'+
+      '<rect x="3" y="343" width="634" height="42" rx="14" fill="none" stroke="#FFB23E" stroke-width="6" opacity="'+(puesta?1:0)+'"/>'+
+      '<g transform="translate(0 '+dy+')" opacity="'+Math.min(1,0.2+baja)+'">'+
+      '<path d="M430 156 H458 A46 46 0 0 1 458 248 H424" fill="none" stroke="#fff" stroke-width="22"/>'+
+      '<path d="M190 130 H430 V210 A112 112 0 0 1 318 322 H302 A112 112 0 0 1 190 210 Z" fill="#fff"/>'+
+      '<rect x="212" y="322" width="196" height="14" rx="7" fill="#fff"/>'+
+      '<path d="M262 214 L298 250 L362 178" fill="none" stroke="#101014" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="150" stroke-dashoffset="'+(150*(1-marca))+'"/>'+
+      '</g></svg>'+
+      abs('left:0;right:0;top:634px;text-align:center;font-size:64px;line-height:1;opacity:'+(puesta?1:0),'0,0 g');
+  }
+
+  function extraccion(t){
+    var s=t/1000*3.3-PREINF;                          // segundos desde la 1.ª gota (negativo: esperando)
+    var sv=Math.min(s,CORTE+2.2), g=pesoTiro(Math.min(sv,CORTE)+ (sv>CORTE?(sv-CORTE)*1.05:0));
+    if(g>36.2)g=36.2;
+    var vis=Math.max(0,sv), fl=vis<1?0:pesoTiro(vis)-pesoTiro(vis-1);
+    var pts=[];for(var x=0;x<=vis;x+=0.4){pts.push(X(x).toFixed(1)+' '+Y(pesoTiro(Math.min(x,CORTE))).toFixed(1));}
+    var linea=pts.length>1?'M'+pts.join(' L'):'';
+    var px=X(vis),py=Y(g);
+    var faltan=(33.8-g)/Math.max(fl,1.4), verPrev=s>8&&g<33.8;
+    var prev=verPrev?'M'+px+' '+py+' L'+X(vis+faltan+1.2)+' '+Y(36):'';
+    var liq=Y(g);
+    var stopF=s<CORTE-3?0:Math.min(1,(s-(CORTE-3))/3);    // la pantalla ámbar sube en los últimos 3 s
+    var titulo=s<0?'Esperando la primera gota':'Extracción';
+    var svg='<svg width="720" height="720" style="position:absolute;left:0;top:0">'+
+      '<rect x="'+X(DMIN)+'" y="150" width="'+(X(DMAX)-X(DMIN))+'" height="450" fill="#1E1E24"/>'+
+      '<rect x="0" y="'+liq+'" width="720" height="'+(600-liq)+'" fill="#4A2814"/>'+
+      (g>0.5?'<line x1="0" y1="'+(liq+7)+'" x2="720" y2="'+(liq+7)+'" stroke="#D09A5B" stroke-width="14"/>':'')+
+      '<rect x="'+X(DMIN)+'" y="204" width="'+(X(DMAX)-X(DMIN))+'" height="396" fill="#fff" opacity="0.08"/>'+
+      '<rect x="'+X(DMIN)+'" y="156" width="'+(X(DMAX)-X(DMIN))+'" height="48" rx="12" fill="none" stroke="#fff" stroke-width="4"/>'+
+      '<line x1="424" y1="180" x2="720" y2="180" stroke="#fff" stroke-width="3" stroke-dasharray="4 12"/>'+
+      (linea?'<path d="'+linea+'" fill="none" stroke="#FFB23E" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>':'')+
+      (prev?'<path d="'+prev+'" fill="none" stroke="#FFB23E" stroke-width="6" stroke-dasharray="2 14" stroke-linecap="round"/>':'')+
+      (s>=0?'<circle cx="'+px+'" cy="'+py+'" r="15" fill="#FFB23E"/>':'')+
+      '<line x1="0" y1="600" x2="720" y2="600" stroke="#fff" stroke-width="3"/></svg>';
+    var halo='text-shadow:0 0 6px #101014,0 0 16px #101014,0 0 28px #101014;';
+    var h=svg+flecha+abs('left:112px;top:32px;font-size:40px;line-height:1',titulo)+
+      abs('left:'+(X(DMIN)-20)+'px;top:106px;width:'+(X(DMAX)-X(DMIN)+40)+'px;text-align:center;font-size:36px;line-height:1',DMIN+'–'+DMAX+' s')+
+      abs('right:24px;top:106px;font-size:36px;line-height:1','36 g')+
+      abs('left:36px;top:96px;'+halo,'<span style="font-size:208px;line-height:.85;letter-spacing:-4px">'+coma(g)+'</span><span style="font-size:56px">g</span>')+
+      abs('left:40px;top:300px;'+halo,'<span style="font-size:120px;line-height:.85">'+Math.max(0,Math.floor(Math.min(s,CORTE+2)))+'</span><span style="font-size:48px">s</span>')+
+      abs('left:40px;top:418px;font-size:36px;line-height:1;color:'+C.t2+';'+halo,s<0?'Preinfusión':coma(fl)+' g/s')+
+      abs('left:556px;top:226px;width:144px;text-align:right;'+halo+'transition:opacity .4s;opacity:'+(verPrev&&faltan<9?1:0),'<div style="font-size:36px;line-height:1">STOP en</div><div style="font-size:88px;line-height:1;color:#FFB23E">'+Math.max(1,Math.ceil(faltan))+' s</div>')+
+      abs('left:40px;right:40px;top:636px;text-align:center;font-size:36px;line-height:1;color:'+C.t2,'El final se detecta solo');
+    if(stopF>0){
+      h+=abs('inset:0;clip-path:inset('+((1-stopF)*100)+'% 0 0 0);background:#FFB23E;color:#101014;padding:32px 40px 24px;display:flex;flex-direction:column;width:640px;height:664px',
+        '<div style="display:flex;justify-content:space-between;font-size:72px;line-height:1"><span>'+coma(g)+' g</span><span>'+Math.floor(Math.min(s,CORTE+2))+' s</span></div><div style="margin:auto 0;text-align:center;font-size:300px;line-height:.85;font-weight:700;letter-spacing:-4px">STOP</div>');
+    }
+    return h;
+  }
+
+  function resultado(t){
+    var ap=suave(t/500), elige=t>2600, fin=t>3600;
+    var curva=[];for(var x=0;x<=CORTE+2;x+=0.5){curva.push(X(x).toFixed(1)+' '+Y(Math.min(36.2,pesoTiro(Math.min(x,CORTE))+(x>CORTE?(x-CORTE)*1.1:0))).toFixed(1));}
+    var area='M40 600 L'+curva.join(' L')+' L'+X(CORTE+2)+' 600 Z';
+    var cifras=[['18,0 g','café'],['36,2 g','taza'],['1:2,0','ratio'],['27 s','tiempo']];
+    var sabores=['Ácido','Rico','Amargo','Saltar'];
+    return abs('left:40px;right:40px;top:28px;opacity:'+ap+';transform:translateY('+(20*(1-ap))+'px)',
+        '<div style="font-size:116px;line-height:.9;font-weight:700;color:'+C.grano+'">En la diana</div>'+
+        '<div style="margin-top:14px;font-size:44px;line-height:1.1">'+(elige?'Rico: repite la receta tal cual':'Tiempo y peso dentro de lo previsto')+'</div>'+
+        '<div style="margin-top:8px;font-size:36px;line-height:1.1;color:'+C.t3+'">STOP 2,4 g antes · margen ajustado</div>')+
+      '<svg width="640" height="160" viewBox="0 0 720 225" preserveAspectRatio="none" style="position:absolute;left:40px;top:290px">'+
+        '<rect x="'+X(DMIN)+'" y="0" width="'+(X(DMAX)-X(DMIN))+'" height="225" fill="#2A2A31"/>'+
+        '<g transform="translate(0 -70) scale(1 0.49)"><path d="'+area+'" fill="#6B4A1C"/><path d="M'+curva.join(' L')+'" fill="none" stroke="#FFB23E" stroke-width="12" stroke-linejoin="round"/></g>'+
+        '<line x1="0" y1="223" x2="720" y2="223" stroke="#fff" stroke-width="3"/></svg>'+
+      abs('left:40px;right:40px;top:470px;display:flex;gap:12px;opacity:'+ap,cifras.map(function(k){return '<div style="flex:1"><div style="font-size:64px;line-height:1">'+k[0]+'</div><div style="font-size:36px;line-height:1.1;color:'+C.t3+'">'+k[1]+'</div></div>';}).join(''))+
+      (fin?boton('left:40px;top:604px;width:640px;height:96px','Terminar','#fff','#101014',44)
+          :sabores.map(function(z,i){var on=elige&&i===1;return boton('left:'+(40+i*163)+'px;top:604px;width:151px;height:96px',z,on?C.grano:C.sup,on?'#101014':'#fff',42);}).join(''));
+  }
+
+  var ESC=[receta,function(t){return pesaje(t,'grano');},function(t){return pesaje(t,'molido');},taza,extraccion,resultado];
+
+  function ajusta(l){var w=l.parentNode.clientWidth;l.style.transform='scale('+(w/720)+')';}
+  var lienzos=[].slice.call(document.querySelectorAll('.lienzo'));
+  function ajustaTodo(){lienzos.forEach(ajusta);}
+  window.addEventListener('resize',ajustaTodo); ajustaTodo();
+
+  // Portada: una pantalla fija de la extracción
+  var port=document.querySelector('#aparato-portada .lienzo');
+  port.innerHTML=ESC[+port.dataset.escena](+port.dataset.t);
+
+  // Demo animada
+  var L=document.getElementById('lienzo-demo'), pasos=[].slice.call(document.querySelectorAll('#d-pasos li'));
+  var paso=0,t0=0,pausa=false,tp=0,ultimo=-1;
+  function pinta(t){L.innerHTML=ESC[paso](t); if(ultimo!==paso){pasos.forEach(function(li,i){li.classList.toggle('ahora',i===paso);});ultimo=paso;}}
+  function bucle(now){
+    if(!t0)t0=now;
+    if(!pausa){var t=now-t0; if(t>DUR[paso]){paso=(paso+1)%DUR.length;t0=now;t=0;} pinta(t);}
+    requestAnimationFrame(bucle);
+  }
+  pasos.forEach(function(li,i){li.addEventListener('click',function(){paso=i;t0=performance.now();tp=0;pinta(0);});});
+  document.getElementById('d-pausa').addEventListener('click',function(){
+    pausa=!pausa;this.textContent=pausa?'Seguir':'Pausa';
+    if(pausa)tp=performance.now()-t0; else t0=performance.now()-tp;
+  });
+  document.getElementById('d-otra').addEventListener('click',function(){paso=0;t0=performance.now();tp=0;pinta(0);});
+  var q=new URLSearchParams(location.search);
+  if(q.has('p')){paso=+q.get('p');pinta(+q.get('t'));}
+  else{pinta(0);requestAnimationFrame(bucle);}
+})();
+</script>
+</body>
+</html>

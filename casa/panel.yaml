@@ -1,0 +1,69 @@
+# Vista «Café». Se pega en el editor de código de una vista nueva (LEEME.md, paso 6).
+title: Café
+path: cafe
+icon: mdi:coffee
+cards:
+  - type: vertical-stack
+    cards:
+      - type: entities
+        title: En uso
+        entities:
+          - entity: sensor.timemore_poc_cafe_en_uso
+            name: Café
+          - entity: sensor.timemore_poc_dias_desde_el_tueste
+            name: Desde el tueste
+          - entity: sensor.timemore_poc_momento_del_cafe
+            name: Momento
+      - type: button
+        name: Abrir cafés y tiros
+        icon: mdi:notebook-edit-outline
+        show_state: false
+        tap_action:
+          action: url
+          url_path: http://192.168.1.50/cafe
+  - type: entities
+    title: Último tiro
+    entities:
+      - entity: sensor.timemore_poc_ultimo_tiro_cafe
+        name: Café
+      - entity: sensor.timemore_poc_ultimo_tiro_taza
+        name: Taza
+      - entity: sensor.timemore_poc_ultimo_tiro_tiempo
+        name: Tiempo
+      - entity: sensor.timemore_poc_ultimo_tiro_ratio
+        name: Ratio (1 a…)
+      - entity: sensor.timemore_poc_ultimo_tiro_molino
+        name: Molino
+      - entity: sensor.timemore_poc_ultimo_tiro_sabor
+        name: Sabor
+  - type: entities
+    title: Cuidados
+    entities:
+      - entity: sensor.timemore_poc_bateria
+        name: Batería de la báscula
+      - entity: sensor.timemore_poc_tiros_hasta_el_lavado
+        name: Tiros hasta el lavado
+      - entity: input_datetime.cafe_ultima_copia
+        name: Última copia del historial
+      - entity: input_select.cafe_dias_max
+        name: Avisar a los días de tueste
+      - entity: script.cafe_copia
+        name: Copiar el historial ahora
+  - type: history-graph
+    title: Últimos 10 días
+    hours_to_show: 240
+    entities:
+      - entity: sensor.timemore_poc_ultimo_tiro_tiempo
+        name: Tiempo
+      - entity: sensor.timemore_poc_ultimo_tiro_taza
+        name: Taza
+  - type: statistics-graph
+    title: Resumen por día
+    days_to_show: 90
+    period: day
+    stat_types: [mean]
+    entities:
+      - entity: sensor.timemore_poc_ultimo_tiro_tiempo
+        name: Tiempo
+      - entity: sensor.timemore_poc_ultimo_tiro_taza
+        name: Taza

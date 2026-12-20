@@ -1,0 +1,9 @@
+{
+  "name": "Espresso con báscula Timemore Dot (pre-v3)",
+  "version": "1.0.0",
+  "home_assistant_domain": "esphome",
+  "new_install_prompt_erase": true,
+  "builds": [
+    { "chipFamily": "ESP32-P4", "parts": [ { "path": "firmware/timemore-poc-pre-v3.factory.bin", "offset": 0 } ] }
+  ]
+}
