@@ -1,4 +1,12 @@
-# Espresso con báscula Timemore Dot
+# Espresso Dot Screen
+
+**Espresso con báscula Timemore Dot: una pantalla táctil que guía cada café, al gramo.**
+
+[Web del proyecto](https://mgbernal.github.io/espresso-dot-screen/) ·
+[Simulador para probarlo en el navegador](https://mgbernal.github.io/espresso-dot-screen/simulador/) ·
+[Instalar el firmware](https://mgbernal.github.io/espresso-dot-screen/#instalar)
+
+[![Simulador: la pantalla, una cafetera dibujada con la báscula en la bandeja y la web del móvil](docs/img/simulador.jpg)](https://mgbernal.github.io/espresso-dot-screen/simulador/)
 
 Firmware de ESPHome para una pantalla táctil Waveshare ESP32-P4 que se pone al lado de la cafetera y lee la
 báscula **Timemore Black Mirror Dot** por Bluetooth. Va indicando cada paso del espresso (grano, molido, taza,
@@ -33,6 +41,27 @@ instalador para el navegador, está en [`docs/`](docs/) y se publica con GitHub 
 - Home Assistant (opcional): datos del último tiro, panel, historial completo en CSV y avisos al móvil. Ver
   [`casa/LEEME.md`](casa/LEEME.md).
 - Sin Wi-Fi funciona igual: la báscula va directa a la placa por Bluetooth.
+
+## Cómo se conecta
+
+```mermaid
+flowchart LR
+  subgraph barra["En la barra"]
+    Molino["Molinillo"]
+    Cafetera["Cafetera de espresso"]
+    Dot["Báscula Timemore Dot"]
+  end
+  Molino -. "se usa como siempre" .-> Dot
+  Cafetera -. "se usa como siempre" .-> Dot
+  Dot -- "Bluetooth" --> P4["Pantalla Waveshare ESP32-P4<br/>firmware ESPHome"]
+  P4 -- "Wi-Fi" --> Router(("Wi-Fi de casa"))
+  Router --> Movil["Móvil<br/>http://ip-de-la-placa/cafe"]
+  Router -. "opcional" .-> HA["Home Assistant"]
+  HA -. "opcional" .-> Hoja["Hoja de Google con los tiros"]
+```
+
+La pantalla no toca ni la cafetera ni el molino: solo lee la báscula y avisa. El Bluetooth y el Wi-Fi los pone el
+ESP32-C6 que va dentro de la placa (ESP-Hosted). El móvil y Home Assistant son opcionales.
 
 ## Qué necesitas
 
@@ -166,6 +195,25 @@ no te fías de tu red, añade `auth:` en `paquetes/web.yaml`.
 
 ## Uso
 
+```mermaid
+flowchart TD
+  A["1 · Receta: café, dosis y proporción"] -->|"vasito del molino en la báscula"| B["2 · Grano: pesar hasta «En su punto»"]
+  B -->|"quitar el vasito"| C["3 · Al molino: número del dial y cuánto girar"]
+  C -->|"moler y volver a poner el vasito"| D["4 · Molido: lo que entró y lo que se quedó en el molino"]
+  D -->|"repartir, prensar y poner la taza"| E["5 · Taza: se tara sola"]
+  E -->|"arrancar la bomba"| F["6 · Extracción: gramos, segundos y curva"]
+  F -->|"STOP: parar la bomba"| G["7 · Resultado: en tiempo, rápido o lento"]
+  G -->|"cata: ácido, rico o amargo"| H["Consejo para el siguiente"]
+  H -.->|"el dial corregido"| C
+```
+
+| | | | |
+|:--:|:--:|:--:|:--:|
+| ![Receta](docs/img/pantalla-1-receta.png) | ![Grano](docs/img/pantalla-2-grano.png) | ![Al molino](docs/img/pantalla-3-molino.png) | ![Molido](docs/img/pantalla-4-molido.png) |
+| **Receta**: café, dosis y proporción | **Grano**: cuánto falta | **Al molino**: dónde dejar el dial | **Molido**: lo que se queda en el molino |
+| ![Taza](docs/img/pantalla-5-taza.png) | ![Extracción](docs/img/pantalla-6-extraccion.png) | ![STOP](docs/img/pantalla-7-stop.png) | ![Resultado](docs/img/pantalla-8-resultado.png) |
+| **Taza**: lista para arrancar | **Extracción**: curva y aviso de STOP | **STOP**: parar la bomba | **Resultado**: veredicto y cata |
+
 1. **Dosis**: elige el café y ajusta dosis y proporción. Pulsa «Pesar el grano» o pon el vasito del molino en la
    báscula: empieza solo.
 2. **Grano**: echa café hasta que ponga «En su punto». Quita el vasito, muele y vuelve a ponerlo.
@@ -175,6 +223,11 @@ no te fías de tu red, añade `auth:` en `paquetes/web.yaml`.
 6. **Resultado**: di cómo sabe (Ácido · Rico · Amargo) y te dará un consejo para el siguiente.
 
 Para editar cafés desde el móvil, toca el QR de la pantalla o abre `http://<ip-de-la-placa>/cafe`.
+
+<p align="center"><img src="docs/img/movil.jpg" width="300" alt="Web del móvil: los cafés con su perfil de sabor, receta y días de tueste"></p>
+
+Las capturas salen del [simulador](https://mgbernal.github.io/espresso-dot-screen/simulador/), que copia las
+pantallas del firmware. Para rehacerlas basta con abrirlo y hacer un café.
 
 ## Estructura
 
